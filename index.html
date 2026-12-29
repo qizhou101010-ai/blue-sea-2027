@@ -1,0 +1,2992 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#03070d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="快跨年了，调了很久的一片蓝。" />
+  <meta property="og:title" content="给你的蓝色星海" />
+  <meta property="og:description" content="快跨年了，调了很久的一片蓝。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23051026'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%235aa8ff' stroke-opacity='.55' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ead8b7'/%3E%3C/svg%3E" />
+  <title>2027 · 给你的蓝色星海</title>
+  <style>
+    :root {
+      --bg: #03070d;
+      --ink: #f2eee6;
+      --ink-soft: rgba(236, 234, 228, 0.78);
+      --ink-dim: rgba(214, 226, 240, 0.50);
+      --gold: #ead8b7;
+      --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      touch-action: none;
+    }
+
+    /* Layer 1: Fullscreen WebGL2 Physical HDR Night Sea */
+    #sea-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Layer 2: Transparent Photographic Overlay Canvas (Vinyl, Cinema Dust, Real Sheet Music, Voice Line, Soft Sparks) */
+    #stage-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Main editorial typography layer */
+    .shell {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Minimal Clean Header (Optional recipient name + borderless sound toggle; NO edit pencil for recipient!) */
+    .top-bar {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 10px) + 10px);
+      left: 24px;
+      right: 12px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .top-to {
+      font-family: var(--serif);
+      font-size: 13.5px;
+      letter-spacing: 0.10em;
+      color: rgba(232, 238, 246, 0.62);
+      text-shadow: 0 1px 10px rgba(2, 6, 14, 0.72);
+    }
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      background: transparent;
+      border: none;
+      color: rgba(226, 234, 244, 0.56);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity 0.35s ease, transform 0.2s ease;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+    .icon-btn.is-muted { opacity: 0.22; }
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.45;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #btn-maker { display: none; }
+    body.maker-mode #btn-maker { display: grid; }
+
+    /* Acts container */
+    .acts-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+    .act {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.9s;
+    }
+    .act.is-visible {
+      visibility: visible;
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+    .act.is-current {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    .act.is-dragging {
+      transition: none !important;
+    }
+
+    /* ================= ACT 0: MIDNIGHT SAPPHIRE VINYL OPENING ================= */
+    .cover-copy {
+      position: absolute;
+      left: 34px;
+      right: 34px;
+      bottom: calc(env(safe-area-inset-bottom, 18px) + 56px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: opacity 0.85s ease, transform 0.85s ease;
+    }
+    .cover-copy.is-leaving {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .cover-title {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      text-shadow: 0 2px 18px rgba(2, 6, 14, 0.72);
+      margin-bottom: 14px;
+    }
+    .cover-lines {
+      font-family: var(--serif);
+      font-size: 14.5px;
+      line-height: 1.95;
+      letter-spacing: 0.05em;
+      color: var(--ink-soft);
+      text-shadow: 0 1px 12px rgba(2, 6, 14, 0.75);
+      margin-bottom: 28px;
+    }
+    .listen-btn {
+      pointer-events: auto;
+      appearance: none;
+      background: rgba(8, 20, 44, 0.32);
+      border: 1px solid rgba(234, 216, 183, 0.44);
+      border-radius: 999px;
+      padding: 11px 34px;
+      font-family: var(--serif);
+      font-size: 14.5px;
+      letter-spacing: 0.20em;
+      padding-left: 37px;
+      color: var(--ink);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.3s ease, border-color 0.3s ease, transform 0.2s ease, opacity 0.4s ease;
+    }
+    .listen-btn:active {
+      transform: scale(0.95);
+      background: rgba(24, 58, 120, 0.42);
+      border-color: rgba(234, 216, 183, 0.72);
+    }
+
+    /* ================= ACTS 1–3: EDITORIAL DARK-WATER TYPOGRAPHY ================= */
+    .poetic-block {
+      position: absolute;
+      left: 32px;
+      right: 28px;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 106px);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .story-lead {
+      font-family: var(--serif);
+      font-size: 21.5px;
+      font-weight: 400;
+      line-height: 1.68;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      text-shadow: 0 2px 18px rgba(2, 6, 14, 0.78);
+    }
+    .story-sub {
+      font-family: var(--serif);
+      font-size: 15.5px;
+      font-weight: 400;
+      line-height: 1.88;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      text-shadow: 0 1px 14px rgba(2, 6, 14, 0.80);
+    }
+    .cinema-punch,
+    .music-punch {
+      font-family: var(--serif);
+      font-size: 21.5px;
+      font-weight: 400;
+      line-height: 1.66;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      text-shadow: 0 2px 18px rgba(2, 6, 14, 0.80);
+    }
+    .music-punch {
+      color: #f6ede0;
+    }
+
+    /* Quiet water-touch cue on Act 1 (fades cleanly once touched) */
+    .subtle-cue {
+      position: absolute;
+      left: 32px;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 74px);
+      font-family: var(--serif);
+      font-size: 12.5px;
+      letter-spacing: 0.12em;
+      color: rgba(196, 222, 248, 0.56);
+      text-shadow: 0 1px 10px rgba(2, 6, 14, 0.85);
+      transition: opacity 0.9s ease;
+    }
+    .subtle-cue.is-hidden {
+      opacity: 0;
+    }
+
+    /* ================= ACT 4: PURE FULLSCREEN SILENT CONFESSION STAGE ================= */
+    .voice-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 34px calc(env(safe-area-inset-bottom, 18px) + 11vh);
+      text-align: center;
+      gap: 20px;
+      pointer-events: none;
+    }
+    .act.is-current .voice-stage.clickable {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .v-step {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .v-step.shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .v-pre {
+      font-family: var(--serif);
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      color: rgba(226, 232, 240, 0.68);
+      text-shadow: 0 1px 12px rgba(2, 6, 14, 0.8);
+    }
+    .v-hero {
+      font-family: var(--serif);
+      font-size: 27px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      text-shadow: 0 2px 24px rgba(2, 6, 14, 0.88);
+    }
+    .v-soft {
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1.95;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      text-shadow: 0 1px 14px rgba(2, 6, 14, 0.82);
+    }
+    .v-wish {
+      font-family: var(--serif);
+      font-size: 15px;
+      letter-spacing: 0.14em;
+      color: rgba(234, 216, 183, 0.84);
+      margin-top: 6px;
+      text-shadow: 0 1px 14px rgba(2, 6, 14, 0.82);
+    }
+    .star-portal-btn {
+      pointer-events: none;
+      margin-top: 14px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid rgba(234, 216, 183, 0.30);
+      color: rgba(234, 216, 183, 0.90);
+      font-size: 19px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: opacity 1.4s ease, transform 0.25s ease, border-color 0.3s ease;
+    }
+    .star-portal-btn.shown {
+      pointer-events: auto;
+      animation: starBreath 3.2s ease-in-out infinite;
+    }
+    .star-portal-btn:active {
+      transform: scale(0.9);
+      border-color: rgba(234, 216, 183, 0.72);
+    }
+    @keyframes starBreath {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234, 216, 183, 0.06); opacity: 0.78; }
+      50% { box-shadow: 0 0 22px 2px rgba(154, 206, 255, 0.18); opacity: 1; }
+    }
+
+    /* ================= ACT 5: 2027 PLAYABLE NIGHT SEA & ECHO ================= */
+    .finale-top {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 18px) + 56px);
+      left: 34px;
+      right: 34px;
+      text-align: center;
+      transition: opacity 1.2s ease;
+    }
+    .finale-top.soft-dim {
+      opacity: 0.34;
+    }
+    .finale-year {
+      font-family: var(--serif);
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      padding-left: 0.24em;
+      color: var(--ink);
+      text-shadow: 0 2px 22px rgba(2, 6, 14, 0.72);
+      margin-bottom: 10px;
+    }
+    .finale-wish {
+      font-family: var(--serif);
+      font-size: 15.5px;
+      line-height: 1.9;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      text-shadow: 0 1px 14px rgba(2, 6, 14, 0.78);
+    }
+    .finale-bottom {
+      position: absolute;
+      left: 30px;
+      right: 30px;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .finale-hint {
+      font-family: var(--serif);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      color: rgba(206, 224, 244, 0.56);
+      text-shadow: 0 1px 10px rgba(2, 6, 14, 0.85);
+      transition: opacity 1s ease;
+    }
+    .finale-hint.is-hidden { opacity: 0; }
+    .finale-replay {
+      pointer-events: auto;
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 8px 14px;
+      font-family: var(--serif);
+      font-size: 13px;
+      letter-spacing: 0.10em;
+      color: rgba(226, 234, 244, 0.48);
+      cursor: pointer;
+      transition: color 0.3s ease, opacity 0.3s ease;
+    }
+    .finale-replay:active { color: var(--ink); }
+
+    /* ================= ULTRA-MINIMAL EDITORIAL NAV (ACTS 1–3 ONLY) ================= */
+    .story-nav {
+      position: fixed;
+      left: 24px;
+      right: 24px;
+      bottom: calc(env(safe-area-inset-bottom, 14px) + 22px);
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+    }
+    .story-nav.is-shown {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.7s ease, visibility 0s linear 0s;
+    }
+    .quiet-nav-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 10px 8px;
+      min-width: 60px;
+      font-family: var(--serif);
+      font-size: 13.5px;
+      letter-spacing: 0.12em;
+      color: rgba(214, 226, 242, 0.50);
+      cursor: pointer;
+      text-align: left;
+      transition: opacity 0.3s ease, color 0.3s ease;
+    }
+    .quiet-nav-btn.next-cta {
+      text-align: right;
+      color: rgba(242, 238, 230, 0.86);
+    }
+    .quiet-nav-btn:disabled {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .quiet-nav-btn:active {
+      color: var(--ink);
+    }
+    .step-dots {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .step-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 99px;
+      border: none;
+      background: rgba(210, 226, 244, 0.28);
+      padding: 0;
+      cursor: pointer;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
+    }
+    .step-dot.is-active {
+      width: 18px;
+      background: rgba(226, 238, 250, 0.78);
+    }
+
+    /* Hidden Maker-Only Config Modal (Only shown if URL has ?make=1 — completely invisible to recipient!) */
+    .maker-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 6, 14, 0.72);
+      backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .maker-mask.is-hidden { display: none; }
+    .maker-sheet {
+      width: 100%;
+      max-width: 340px;
+      background: #0a1428;
+      border: 1px solid rgba(196, 220, 248, 0.22);
+      border-radius: 14px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      pointer-events: auto;
+    }
+    .maker-sheet h3 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .maker-sheet label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-dim);
+      margin-bottom: 6px;
+    }
+    .maker-sheet input {
+      width: 100%;
+      background: rgba(4, 10, 22, 0.8);
+      border: 1px solid rgba(196, 220, 248, 0.22);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--ink);
+      font-size: 14px;
+      outline: none;
+    }
+    .maker-sheet button {
+      appearance: none;
+      background: rgba(68, 146, 245, 0.28);
+      border: 1px solid rgba(154, 206, 255, 0.45);
+      border-radius: 8px;
+      padding: 10px;
+      color: var(--ink);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 350px) {
+      .poetic-block { left: 24px; right: 22px; }
+      .story-lead, .cinema-punch, .music-punch { font-size: 19.5px; }
+      .story-sub { font-size: 14.5px; }
+      .v-hero { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sea-canvas"></canvas>
+  <canvas id="stage-canvas"></canvas>
+
+  <main class="shell">
+    <!-- Minimal Clean Header (Only optional recipient name + Sound toggle; NO edit pencil for recipient!) -->
+    <header class="top-bar">
+      <div class="top-to" id="top-to"></div>
+      <div class="top-right">
+        <button class="icon-btn" id="btn-sound" aria-label="声音开关">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-maker" aria-label="制作模式微调">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="acts-layer" id="acts-layer">
+      <!-- ACT 0: Midnight Sapphire Vinyl Over Live Night Sea -->
+      <section class="act is-visible is-current" id="act-0">
+        <div class="cover-copy" id="cover-copy">
+          <h1 class="cover-title">给你的蓝色星海</h1>
+          <p class="cover-lines">快跨年了。<br>这个蓝我挑了好久，<br>最后还是最喜欢这一版。</p>
+          <button class="listen-btn" id="btn-listen">听听看</button>
+        </div>
+      </section>
+
+      <!-- ACT 1: Karry Blue Concert Night Sea + Underwater 09:21 Reveal on Touch -->
+      <section class="act" id="act-1">
+        <div class="poetic-block">
+          <h2 class="story-lead">希望明年，<br>你能去现场听王俊凯唱歌。</h2>
+          <p class="story-sub">最好座位也很不错。<br>然后刚好，<br>他唱了你最想听的那首。</p>
+        </div>
+        <div class="subtle-cue" id="ocean-cue">轻触一下这片海</div>
+      </section>
+
+      <!-- ACT 2: Midnight Cinema Credits & Warm Bay Lights -->
+      <section class="act" id="act-2">
+        <div class="poetic-block">
+          <p class="story-sub">还希望你能遇到一部特别好看的剧。</p>
+          <h2 class="cinema-punch">好看到大结局那天，<br>连片尾曲都舍不得跳过。</h2>
+        </div>
+      </section>
+
+      <!-- ACT 3: Real Interactive Moonlight Sheet Music Floating Above the Sea -->
+      <section class="act" id="act-3">
+        <div class="poetic-block">
+          <p class="story-sub">也祝你明年练习的时候，<br>有好多次过完一小段，<br>自己都忍不住想——</p>
+          <h2 class="music-punch">欸，刚才这遍真好听。</h2>
+        </div>
+      </section>
+
+      <!-- ACT 4: Pure Fullscreen Silent Confession Stage — Her Voice -->
+      <section class="act" id="act-4">
+        <div class="voice-stage clickable" id="voice-stage">
+          <div class="v-step v-pre" id="v-1">还有一句。</div>
+          <h2 class="v-step v-hero" id="v-2">我很喜欢你的声音。</h2>
+          <p class="v-step v-soft" id="v-3">听你说话的时候，<br>会觉得很舒服。</p>
+          <div class="v-step v-wish" id="v-4">新年快乐呀。</div>
+          <button class="v-step star-portal-btn" id="v-5" aria-label="前往 2027 夜海">✧</button>
+        </div>
+      </section>
+
+      <!-- ACT 5: 2027 Playable HDR Night Sea + Unquantized Real Sea Echo -->
+      <section class="act" id="act-5">
+        <div class="finale-top" id="finale-top">
+          <div class="finale-year">2027</div>
+          <p class="finale-wish">希望你喜欢的，<br>都能离你近一点。</p>
+        </div>
+        <div class="finale-bottom">
+          <div class="finale-hint" id="finale-hint">轻轻碰一下海面</div>
+          <button class="finale-replay" id="btn-replay">从灯海再看一遍</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Whisper-Quiet Navigation Bar (Acts 1..3 only; NEVER lets her accidentally skip Act 4 Voice!) -->
+    <nav class="story-nav" id="story-nav">
+      <button class="quiet-nav-btn" id="btn-prev">上一幕</button>
+      <div class="step-dots" id="step-dots">
+        <button class="step-dot" data-act="1" aria-label="蓝色星海"></button>
+        <button class="step-dot" data-act="2" aria-label="深夜追剧"></button>
+        <button class="step-dot" data-act="3" aria-label="月光乐谱"></button>
+      </div>
+      <button class="quiet-nav-btn next-cta" id="btn-next">继续</button>
+    </nav>
+  </main>
+
+  <!-- Hidden Maker-Only Config Modal (Only shown if URL has ?make=1) -->
+  <div class="maker-mask is-hidden" id="maker-mask">
+    <div class="maker-sheet">
+      <h3>制作模式（收件人不可见）</h3>
+      <div>
+        <label>左上角称呼（留空最干净；比如填「给 小星」）</label>
+        <input id="mk-to" type="text" maxlength="16" placeholder="留空或输入：给 ××" />
+      </div>
+      <div>
+        <label>第四幕练习措辞（默认通用「练习的时候」，学钢琴可改「练琴的时候」）</label>
+        <input id="mk-practice" type="text" maxlength="12" placeholder="练习的时候" />
+      </div>
+      <button id="mk-apply">应用预览</button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       0. BAKED RECIPIENT CONFIG (Zero template leak to recipient!)
+       ============================================================ */
+    const RECIPIENT = {
+      headerText: "",
+      practiceWord: "练习的时候"
+    };
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("make") === "1") {
+      document.body.classList.add("maker-mode");
+    }
+    const topToEl = document.getElementById("top-to");
+    function applyRecipientText() {
+      topToEl.textContent = RECIPIENT.headerText;
+      const p3 = document.querySelector("#act-3 .story-sub");
+      if (p3) {
+        p3.innerHTML = `也祝你明年${RECIPIENT.practiceWord}，<br>有好多次过完一小段，<br>自己都忍不住想——`;
+      }
+    }
+    applyRecipientText();
+
+    /* ============================================================
+       1. ACOUSTIC FELT-PIANO ENGINE
+          - 68 BPM lookahead scheduler + original 8-note C-major motif synced with Act 3 real sheet music
+          - Vinyl needle-drop click + 140ms warm run-in crackle
+          - Acoustic distance shaping per Act (wide hall -> intimate -10.5dB close-mic room for Act 4!)
+          - Playable 9-zone Cmaj9 felt piano + exact unquantized sea echo in Act 5!
+          - Underwater lowpass filter dip for 09:21 reveal + true 15ms master mute!
+       ============================================================ */
+    const MusicEngine = (() => {
+      const BPM = 68;
+      const BEAT_SEC = 60 / BPM;
+      const MAX_VOICES = 14;
+
+      let ctx = null;
+      let master = null;
+      let subFilter = null;
+      let bgBus = null;
+      let soloBus = null;
+      let drySend = null;
+      let shortSend = null;
+      let longSend = null;
+      let analyser = null;
+      let rmsBuf = null;
+
+      let enabled = true;
+      let started = false;
+      let activeVoices = 0;
+      let schedulerId = null;
+      let nextStepTime = 0;
+      let stepIdx = 0;
+      let activeMotifIndex = -1;
+      let motifNoteTime = 0;
+      let userPlayingUntil = 0;
+
+      // Exact unquantized sea echo memory (for Act 5 playable ocean!)
+      let echoPhrase = [];
+      let echoRecording = false;
+      let echoTimer = null;
+      let scheduledEchoTimeouts = [];
+      let lastTouchMs = 0;
+      let lastZone = -1;
+      let callbacks = { onMotifBeat: null, onEchoNote: null, onEchoFinished: null };
+
+      // Original 8-note signature motif in C Major (exact MIDI + Treble Staff position!)
+      const MOTIF = [
+        { midi: 76, name: "E5", staffStep: 7 },
+        { midi: 79, name: "G5", staffStep: 9 },
+        { midi: 83, name: "B5", staffStep: 11 },
+        { midi: 81, name: "A5", staffStep: 10 },
+        { midi: 79, name: "G5", staffStep: 9 },
+        { midi: 76, name: "E5", staffStep: 7 },
+        { midi: 74, name: "D5", staffStep: 6 },
+        { midi: 72, name: "C5", staffStep: 5 }
+      ];
+
+      const CHORDS = [
+        { bass: 53, voices: [57, 60, 64, 67] }, // Fmaj9
+        { bass: 55, voices: [59, 62, 64, 69] }, // G13
+        { bass: 52, voices: [59, 62, 64, 67] }, // Em7
+        { bass: 57, voices: [60, 64, 67, 71] }, // Am9
+        { bass: 50, voices: [57, 60, 64, 69] }, // Dm9
+        { bass: 55, voices: [60, 62, 65, 69] }, // G9sus4
+        { bass: 48, voices: [55, 59, 62, 64] }, // Cmaj9
+        { bass: 48, voices: [55, 60, 64, 67] }  // Cmaj7
+      ];
+
+      const SKY_SCALE_MIDI = [60, 62, 64, 67, 69, 71, 72, 74, 76]; // C4..E5
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function buildImpulse(c, seconds, damping) {
+        const len = Math.floor(c.sampleRate * seconds);
+        const buf = c.createBuffer(2, len, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = buf.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < len; i++) {
+            const t = i / len;
+            lp = lp * damping + (Math.random() * 2 - 1) * (1 - damping);
+            const env = Math.pow(1 - t, 2.7) * (1 - Math.exp(-i / (c.sampleRate * 0.015)));
+            d[i] = lp * env * 0.55;
+          }
+        }
+        return buf;
+      }
+
+      function ensure() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -15;
+          comp.ratio.value = 3;
+
+          subFilter = ctx.createBiquadFilter();
+          subFilter.type = "lowpass";
+          subFilter.frequency.value = 18000;
+          subFilter.Q.value = 0.7;
+
+          master = ctx.createGain();
+          master.gain.value = enabled ? 0.86 : 0;
+
+          bgBus = ctx.createGain();
+          bgBus.gain.value = 1.0;
+
+          soloBus = ctx.createGain();
+          soloBus.gain.value = 1.0;
+
+          drySend = ctx.createGain();
+          drySend.gain.value = 0.70;
+
+          const shortConv = ctx.createConvolver();
+          shortConv.buffer = buildImpulse(ctx, 0.90, 0.78);
+          shortSend = ctx.createGain();
+          shortSend.gain.value = 0.28;
+
+          const longConv = ctx.createConvolver();
+          longConv.buffer = buildImpulse(ctx, 2.85, 0.72);
+          longSend = ctx.createGain();
+          longSend.gain.value = 0.36;
+
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          rmsBuf = new Float32Array(analyser.fftSize);
+
+          bgBus.connect(drySend);
+          bgBus.connect(shortConv);
+          bgBus.connect(longConv);
+          soloBus.connect(drySend);
+          soloBus.connect(shortConv);
+          soloBus.connect(longConv);
+
+          drySend.connect(comp);
+          shortConv.connect(shortSend).connect(comp);
+          longConv.connect(longSend).connect(comp);
+
+          comp.connect(subFilter).connect(master).connect(analyser);
+          analyser.connect(ctx.destination);
+        }
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function triggerPiano(midi, when, vel = 0.12, dur = 2.6, toSolo = false, brightBoost = 1, isEcho = false) {
+        const c = ensure();
+        if (!c || activeVoices >= MAX_VOICES) return;
+        activeVoices++;
+
+        const t = Math.max(c.currentTime, when);
+        const freq = midiToFreq(midi);
+
+        const o1 = c.createOscillator();
+        const o2 = c.createOscillator();
+        const o3 = c.createOscillator();
+        const o3g = c.createGain();
+        const lpf = c.createBiquadFilter();
+        const env = c.createGain();
+
+        o1.type = "sine";
+        o1.frequency.setValueAtTime(freq, t);
+
+        o2.type = "triangle";
+        o2.frequency.setValueAtTime(freq * 1.0008, t);
+
+        o3.type = "sine";
+        o3.frequency.setValueAtTime(freq * 2.0018, t);
+        o3g.gain.setValueAtTime(vel * (isEcho ? 0.08 : 0.15) * brightBoost, t);
+        o3g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.35);
+
+        if (!isEcho) {
+          const hLen = Math.floor(c.sampleRate * 0.012);
+          const hBuf = c.createBuffer(1, hLen, c.sampleRate);
+          const hd = hBuf.getChannelData(0);
+          for (let i = 0; i < hLen; i++) {
+            hd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.0022)) * vel * 0.32;
+          }
+          const hammer = c.createBufferSource();
+          hammer.buffer = hBuf;
+          const hFlt = c.createBiquadFilter();
+          hFlt.type = "bandpass";
+          hFlt.frequency.value = Math.min(1800, freq * 2.3);
+          hammer.connect(hFlt).connect(lpf);
+          hammer.start(t);
+        }
+
+        const cutoffStart = Math.min(3100, freq * (isEcho ? 1.8 : (2.5 + vel * 9)) * brightBoost);
+        lpf.type = "lowpass";
+        lpf.frequency.setValueAtTime(cutoffStart, t);
+        lpf.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.2), t + dur * 0.70);
+
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(vel, t + (isEcho ? 0.025 : 0.012));
+        env.gain.exponentialRampToValueAtTime(vel * 0.34, t + 0.42);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+        o1.connect(lpf);
+        o2.connect(lpf);
+        o3.connect(o3g).connect(lpf);
+        lpf.connect(env);
+        env.connect(toSolo ? soloBus : bgBus);
+
+        o1.start(t); o2.start(t); o3.start(t);
+        o1.stop(t + dur + 0.08);
+        o2.stop(t + dur + 0.08);
+        o3.stop(t + dur * 0.42);
+
+        const releaseMs = Math.round(((t - c.currentTime) + dur + 0.1) * 1000);
+        setTimeout(() => { activeVoices = Math.max(0, activeVoices - 1); }, Math.max(200, releaseMs));
+      }
+
+      // Authentic vinyl needle touch click + 140ms warm run-in crackle before music enters
+      function playNeedleTouchAndStart(onFirstNote) {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+
+        const clickLen = Math.floor(c.sampleRate * 0.025);
+        const clickBuf = c.createBuffer(1, clickLen, c.sampleRate);
+        const cd = clickBuf.getChannelData(0);
+        for (let i = 0; i < clickLen; i++) {
+          cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.0028)) * 0.22;
+        }
+        const cSrc = c.createBufferSource();
+        cSrc.buffer = clickBuf;
+        const cFlt = c.createBiquadFilter();
+        cFlt.type = "bandpass";
+        cFlt.frequency.value = 1200;
+        cSrc.connect(cFlt).connect(soloBus);
+        cSrc.start(now);
+
+        const nLen = Math.floor(c.sampleRate * 0.26);
+        const nBuf = c.createBuffer(1, nLen, c.sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nLen; i++) {
+          const dust = Math.random() < 0.003 ? (Math.random() - 0.5) * 0.14 : 0;
+          const env = Math.sin((i / nLen) * Math.PI);
+          nd[i] = ((Math.random() * 2 - 1) * 0.012 + dust) * env;
+        }
+        const nSrc = c.createBufferSource();
+        nSrc.buffer = nBuf;
+        const nFlt = c.createBiquadFilter();
+        nFlt.type = "lowpass";
+        nFlt.frequency.value = 2400;
+        nSrc.connect(nFlt).connect(soloBus);
+        nSrc.start(now + 0.02);
+
+        if (!started) {
+          started = true;
+          stepIdx = 0;
+          nextStepTime = now + 0.16;
+          schedulerId = setInterval(scheduleLookahead, 25);
+          if (onFirstNote) setTimeout(onFirstNote, 160);
+        }
+      }
+
+      function scheduleLookahead() {
+        if (!ctx || !started) return;
+        const lookahead = 0.14;
+        while (nextStepTime < ctx.currentTime + lookahead) {
+          scheduleBeat(stepIdx, nextStepTime);
+          const posInPhrase = stepIdx % 8;
+          const rubatoMult = posInPhrase === 7 ? 1.16 : (posInPhrase === 3 ? 1.06 : 1.0);
+          nextStepTime += BEAT_SEC * rubatoMult;
+          stepIdx++;
+        }
+      }
+
+      function scheduleBeat(beatNum, when) {
+        const chordIdx = Math.floor(beatNum / 4) % CHORDS.length;
+        const beatInBar = beatNum % 4;
+        const chord = CHORDS[chordIdx];
+        const isUserImprovising = performance.now() < userPlayingUntil;
+
+        if (beatInBar === 0) {
+          triggerPiano(chord.bass, when, isUserImprovising ? 0.04 : 0.11, 3.2, false);
+          triggerPiano(chord.voices[0], when + 0.04, isUserImprovising ? 0.03 : 0.068, 2.6, false);
+        } else {
+          const v = chord.voices[beatInBar % chord.voices.length];
+          triggerPiano(v, when, isUserImprovising ? 0.025 : 0.060, 2.2, false);
+        }
+
+        const motifIdx = beatNum % 8;
+        const mNote = MOTIF[motifIdx];
+        if (!isUserImprovising) {
+          const melVel = (motifIdx === 0 || motifIdx === 7) ? 0.095 : 0.078;
+          triggerPiano(mNote.midi, when + 0.015, melVel, 2.4, false);
+        }
+        const delayMs = Math.max(0, (when - ctx.currentTime) * 1000);
+        setTimeout(() => {
+          activeMotifIndex = motifIdx;
+          motifNoteTime = performance.now();
+          if (callbacks.onMotifBeat) callbacks.onMotifBeat(motifIdx);
+        }, delayMs);
+      }
+
+      function setAcousticScene(actIdx) {
+        if (!ctx || !bgBus || !shortSend || !longSend) return;
+        const now = ctx.currentTime;
+        const presets = [
+          { bg: 0.95, s: 0.34, l: 0.24 }, // Act 0 Vinyl
+          { bg: 1.00, s: 0.16, l: 0.56 }, // Act 1 Karry Blue Night Sea
+          { bg: 0.86, s: 0.38, l: 0.28 }, // Act 2 Midnight Cinema
+          { bg: 0.92, s: 0.44, l: 0.16 }, // Act 3 Moonlight Sheet Music
+          { bg: 0.28, s: 0.32, l: 0.06 }, // Act 4 Her Voice (-10.5dB intimate breath!)
+          { bg: 0.62, s: 0.18, l: 0.56 }  // Act 5 Open Playable Night Sea
+        ];
+        const p = presets[actIdx] || presets[0];
+        bgBus.gain.cancelScheduledValues(now);
+        shortSend.gain.cancelScheduledValues(now);
+        longSend.gain.cancelScheduledValues(now);
+        bgBus.gain.setTargetAtTime(p.bg, now, 0.35);
+        shortSend.gain.setTargetAtTime(p.s, now, 0.35);
+        longSend.gain.setTargetAtTime(p.l, now, 0.35);
+      }
+
+      function setUnderwaterDip(active) {
+        const c = ensure();
+        if (!c || !subFilter) return;
+        const now = c.currentTime;
+        subFilter.frequency.cancelScheduledValues(now);
+        subFilter.frequency.setTargetAtTime(active ? 860 : 18000, now, active ? 0.32 : 0.45);
+      }
+
+      function playIntimateChord() {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        [60, 64, 67, 71, 74].forEach((m, i) => {
+          triggerPiano(m, now + i * 0.14, 0.072 - i * 0.006, 3.3, true, 0.85);
+        });
+      }
+
+      function playOceanShimmer(normX) {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        const baseIdx = Math.max(0, Math.min(SKY_SCALE_MIDI.length - 1, Math.floor(normX * SKY_SCALE_MIDI.length)));
+        triggerPiano(SKY_SCALE_MIDI[baseIdx], now, 0.095, 2.8, true, 0.92);
+        triggerPiano(SKY_SCALE_MIDI[Math.min(SKY_SCALE_MIDI.length - 1, baseIdx + 2)], now + 0.09, 0.068, 2.6, true, 0.88);
+      }
+
+      function cancelPendingEcho() {
+        if (echoTimer) { clearTimeout(echoTimer); echoTimer = null; }
+        scheduledEchoTimeouts.forEach(clearTimeout);
+        scheduledEchoTimeouts = [];
+      }
+
+      function playSkyZone(normX, normY = 0.5, isTap = true) {
+        const nowMs = performance.now();
+        const zone = Math.max(0, Math.min(SKY_SCALE_MIDI.length - 1, Math.floor(normX * SKY_SCALE_MIDI.length)));
+        if (!isTap && nowMs - lastTouchMs < 95) return -1;
+        if (!isTap && zone === lastZone && nowMs - lastTouchMs < 240) return -1;
+
+        lastTouchMs = nowMs;
+        lastZone = zone;
+        userPlayingUntil = nowMs + 6500;
+        cancelPendingEcho();
+
+        const midi = SKY_SCALE_MIDI[zone];
+        const bright = 0.86 + (1 - Math.max(0, Math.min(1, normY))) * 0.55;
+        triggerPiano(midi, ctx ? ctx.currentTime : 0, 0.125, 2.9, true, bright, false);
+        if (normY < 0.48) {
+          triggerPiano(midi + 12, (ctx ? ctx.currentTime : 0) + 0.04, 0.042, 2.1, true, bright, false);
+        }
+
+        if (echoRecording) {
+          const cTime = ctx ? ctx.currentTime : nowMs / 1000;
+          echoPhrase.push({ t: cTime, midi, nx: normX });
+          const cutoff = cTime - 4.0;
+          while (echoPhrase.length > 0 && echoPhrase[0].t < cutoff) echoPhrase.shift();
+          if (echoPhrase.length > 8) echoPhrase.shift();
+        }
+        return zone;
+      }
+
+      function scheduleSeaEcho() {
+        cancelPendingEcho();
+        lastZone = -1;
+        if (!echoRecording || echoPhrase.length === 0) return;
+
+        const snapshot = echoPhrase.slice();
+        echoPhrase = [];
+
+        echoTimer = setTimeout(() => {
+          const t0 = snapshot[0].t;
+          let maxOffsetMs = 0;
+          snapshot.forEach((ev) => {
+            const offsetMs = Math.max(0, Math.round((ev.t - t0) * 1000));
+            maxOffsetMs = Math.max(maxOffsetMs, offsetMs);
+            const id = setTimeout(() => {
+              triggerPiano(ev.midi, ctx ? ctx.currentTime : 0, 0.048, 3.6, true, 0.72, true);
+              if (callbacks.onEchoNote) callbacks.onEchoNote(ev.nx);
+            }, offsetMs);
+            scheduledEchoTimeouts.push(id);
+          });
+          const endId = setTimeout(() => {
+            if (callbacks.onEchoFinished) callbacks.onEchoFinished();
+          }, maxOffsetMs + 950);
+          scheduledEchoTimeouts.push(endId);
+        }, 1450);
+      }
+
+      function getRealRMS() {
+        if (!analyser || !rmsBuf || !enabled) return 0;
+        analyser.getFloatTimeDomainData(rmsBuf);
+        let sum = 0;
+        for (let i = 0; i < rmsBuf.length; i++) sum += rmsBuf[i] * rmsBuf[i];
+        return Math.min(1, Math.sqrt(sum / rmsBuf.length) * 6.5);
+      }
+
+      function toggleMute() {
+        enabled = !enabled;
+        if (ctx && master) {
+          const now = ctx.currentTime;
+          master.gain.cancelScheduledValues(now);
+          master.gain.setTargetAtTime(enabled ? 0.86 : 0, now, 0.015);
+        }
+        return enabled;
+      }
+
+      return {
+        MOTIF,
+        SKY_ZONES: SKY_SCALE_MIDI.length,
+        setCallbacks(cbs) { callbacks = cbs; },
+        enableEchoRecording(on) { echoRecording = on; if (!on) echoPhrase = []; },
+        playNeedleTouchAndStart,
+        setAcousticScene,
+        setUnderwaterDip,
+        playIntimateChord,
+        playOceanShimmer,
+        playSkyZone,
+        scheduleSeaEcho,
+        cancelPendingEcho,
+        getRealRMS,
+        toggleMute,
+        getActiveMotif: () => ({ index: activeMotifIndex, time: motifNoteTime }),
+        isUserImprovising: () => performance.now() < userPlayingUntil
+      };
+    })();
+
+    /* ============================================================
+       2. WEBGL2 PHYSICAL HDR NIGHT SEA ENGINE (PRESERVED 100%!)
+          - 2D Damped Wave PDE Ping-Pong FBO (RGBA16F or 16-bit RGBA8 fallback)
+          - Perspective Night Ocean + Foreground Silky Swells
+          - Discrete Leica-Style Bay Pinpoints (Karry Blue, Warm Cinema Windows, 9 Encore Lights)
+          - Aspect-Accurate 4:1 Underwater Refracted "09:21"
+          - Silver Fingertip Wake Glints + Selective HDR Bloom + ACES Filmic Tone Mapping
+       ============================================================ */
+    const NightSeaGL = (() => {
+      const canvas = document.getElementById("sea-canvas");
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        powerPreference: "high-performance"
+      });
+      if (!gl) {
+        canvas.style.background = "linear-gradient(180deg, #03070d 0%, #071936 52%, #03070d 100%)";
+        return null;
+      }
+
+      const extFloat = gl.getExtension("EXT_color_buffer_float");
+      const extHalf = gl.getExtension("EXT_color_buffer_half_float");
+      let useFloatSim = false;
+
+      function createSimFBO(w, h, tryFloat) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (tryFloat) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        } else {
+          const init = new Uint8Array(w * h * 4);
+          for (let i = 0; i < w * h * 4; i += 4) { init[i] = 128; init[i + 2] = 128; }
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, init);
+        }
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { tex, fbo, ok };
+      }
+
+      function createColorFBO(w, h, hdr = false) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (hdr && useFloatSim) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        } else {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { tex, fbo, w, h };
+      }
+
+      const VS = `#version 300 es
+        out vec2 vUv;
+        void main() {
+          vec2 pos = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+          vUv = pos;
+          gl_Position = vec4(pos * 2.0 - 1.0, 0.0, 1.0);
+        }
+      `;
+
+      const SIM_W = 168, SIM_H = 336;
+      let simA = null, simB = null;
+      if (extFloat || extHalf) {
+        const probe = createSimFBO(SIM_W, SIM_H, true);
+        if (probe.ok) {
+          useFloatSim = true;
+          simA = probe;
+          simB = createSimFBO(SIM_W, SIM_H, true);
+        } else {
+          gl.deleteTexture(probe.tex);
+          gl.deleteFramebuffer(probe.fbo);
+        }
+      }
+      if (!useFloatSim) {
+        simA = createSimFBO(SIM_W, SIM_H, false);
+        simB = createSimFBO(SIM_W, SIM_H, false);
+      }
+
+      const PACK_GLSL = useFloatSim ? `
+        vec2 readHV(sampler2D s, vec2 uv) { return texture(s, uv).rg; }
+        vec4 writeHV(float h, float v) { return vec4(h, v, 0.0, 1.0); }
+      ` : `
+        float dec16(vec2 c) { return ((c.x * 255.0 + c.y * 255.0 / 256.0) / 255.0 - 0.5) * 4.0; }
+        vec2 enc16(float x) {
+          float n = clamp(x * 0.25 + 0.5, 0.0, 0.9999);
+          float s = n * 255.0;
+          float hi = floor(s);
+          float lo = floor((s - hi) * 256.0);
+          return vec2(hi / 255.0, lo / 255.0);
+        }
+        vec2 readHV(sampler2D s, vec2 uv) {
+          vec4 t = texture(s, uv);
+          return vec2(dec16(t.rg), dec16(t.ba));
+        }
+        vec4 writeHV(float h, float v) { return vec4(enc16(h), enc16(v)); }
+      `;
+
+      // Pass 1: Isotropic 2D Damped Wave PDE
+      const FS_SIM = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uState;
+        uniform vec2 uTexel;
+        uniform float uAspect;
+        uniform float uDamping;
+        uniform int uImpCount;
+        uniform vec4 uImpulses[8];
+        uniform vec3 uCalmHold;
+
+        ${PACK_GLSL}
+
+        void main() {
+          vec2 st = readHV(uState, vUv);
+          float h = st.x;
+          float v = st.y;
+
+          float hL = readHV(uState, vUv - vec2(uTexel.x, 0.0)).x;
+          float hR = readHV(uState, vUv + vec2(uTexel.x, 0.0)).x;
+          float hD = readHV(uState, vUv - vec2(0.0, uTexel.y)).x;
+          float hU = readHV(uState, vUv + vec2(0.0, uTexel.y)).x;
+          float hUL = readHV(uState, vUv + vec2(-uTexel.x,  uTexel.y)).x;
+          float hUR = readHV(uState, vUv + vec2( uTexel.x,  uTexel.y)).x;
+          float hDL = readHV(uState, vUv + vec2(-uTexel.x, -uTexel.y)).x;
+          float hDR = readHV(uState, vUv + vec2( uTexel.x, -uTexel.y)).x;
+
+          float lap = (hL + hR + hD + hU) * 0.2 + (hUL + hUR + hDL + hDR) * 0.05 - h;
+          v += lap * 0.62;
+
+          for (int i = 0; i < 8; i++) {
+            if (i >= uImpCount) break;
+            vec4 imp = uImpulses[i];
+            vec2 d = vUv - imp.xy;
+            d.x *= uAspect;
+            float dist = length(d);
+            v += imp.w * exp(-(dist * dist) / (imp.z * imp.z));
+          }
+
+          if (uCalmHold.z > 0.001) {
+            vec2 dc = vUv - uCalmHold.xy;
+            dc.x *= uAspect;
+            float calmMask = exp(-dot(dc, dc) / 0.075) * uCalmHold.z;
+            v *= (1.0 - calmMask * 0.18);
+            h *= (1.0 - calmMask * 0.11);
+          }
+
+          float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+          float sponge = mix(0.90, uDamping, smoothstep(0.0, 0.08, edge));
+
+          v = clamp(v * sponge, -0.34, 0.34);
+          h = clamp((h + v) * mix(0.985, 0.996, smoothstep(0.0, 0.08, edge)), -0.62, 0.62);
+          fragColor = writeHV(h, v);
+        }
+      `;
+
+      // Pass 2: Photographic HDR Night Sea + Scene-Responsive Bay Lights + Crisp 4:1 Underwater 09:21
+      const FS_SCENE = `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        out vec4 fragColor;
+
+        uniform sampler2D uSim;
+        uniform sampler2D uEnv;
+        uniform sampler2D uEnvBlur;
+        uniform sampler2D uClock;
+        uniform vec2 uTexel;
+        uniform float uTime;
+        uniform float uAspect;
+        uniform float uEggAlpha;
+        uniform float uEggY;            // UV Y for 09:21 (placed cleanly above lower text!)
+        uniform float uShoreLeftGlow;   // Karry Blue bay pinpoints (Act 1+)
+        uniform float uShoreWarmGlow;   // Warm midnight cinema windows (Act 2+)
+        uniform float uEncoreLights;    // 9 silver-blue concert bay lights on 09:21 reveal!
+        uniform float uQuietDim;        // Soft intimate darkening for Act 4 Confession (0..1)
+        uniform vec3 uEchoLights[6];    // Dynamic bay responses to melody / sea echo
+        uniform vec3 uTrailGlints[6];   // Subtle silver fingertip wake glints
+
+        ${PACK_GLSL}
+
+        float hash12(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+            mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+
+        float oceanHeight(vec2 wp, float t) {
+          float w = 0.0;
+          w += (vnoise(vec2(wp.x * 2.2 + t * 0.16, wp.y * 5.8 - t * 0.32)) - 0.5) * 0.42;
+          w += (vnoise(vec2(wp.x * 5.4 - t * 0.22, wp.y * 13.5 + t * 0.40)) - 0.5) * 0.24;
+          w += (vnoise(vec2(wp.x * 11.2 + t * 0.28, wp.y * 27.0 - t * 0.55)) - 0.5) * 0.11;
+          return w;
+        }
+
+        vec3 sampleHorizonLights(vec2 envUv, float blurMix) {
+          vec3 sharp = texture(uEnv, envUv).rgb;
+          vec3 soft  = texture(uEnvBlur, envUv).rgb;
+          vec3 base  = mix(sharp, soft, blurMix);
+
+          // Left distant Karry Blue shore pinpoints
+          if (uShoreLeftGlow > 0.005) {
+            for (int k = 0; k < 5; k++) {
+              float fk = float(k);
+              float lx = 0.13 + fk * 0.054 + 0.008 * sin(fk * 2.3);
+              float ly = 0.048 + 0.022 * fract(fk * 0.618);
+              vec2 d = envUv - vec2(lx, ly);
+              d.x *= 6.2; d.y *= 10.5;
+              float g = exp(-dot(d, d) * 48.0);
+              float core = exp(-dot(d, d) * 420.0);
+              base += (vec3(0.06, 0.36, 0.92) * g * 0.26 + vec3(0.80, 0.92, 1.0) * core * 0.38) * uShoreLeftGlow;
+            }
+          }
+
+          // Distant warm-amber midnight cinema window pinpoints
+          if (uShoreWarmGlow > 0.005) {
+            for (int k = 0; k < 5; k++) {
+              float fk = float(k);
+              float wx = 0.36 + fk * 0.118 + 0.014 * cos(fk * 1.9);
+              float wy = 0.052 + 0.024 * fract(fk * 0.73 + 0.2);
+              vec2 d = envUv - vec2(wx, wy);
+              d.x *= 6.8; d.y *= 11.5;
+              float g = exp(-dot(d, d) * 56.0);
+              float core = exp(-dot(d, d) * 480.0);
+              base += (vec3(0.90, 0.72, 0.46) * g * 0.24 + vec3(1.0, 0.92, 0.76) * core * 0.42) * uShoreWarmGlow;
+            }
+          }
+
+          // 9 private silver-blue concert bay pinpoints during 09:21 reveal!
+          if (uEncoreLights > 0.005) {
+            for (int k = 0; k < 9; k++) {
+              float fk = float(k);
+              float ex = 0.12 + fk * 0.095;
+              float ey = 0.048 + 0.022 * sin(fk * 1.7 + 0.4);
+              vec2 d = envUv - vec2(ex, ey);
+              d.x *= 7.5; d.y *= 12.0;
+              float tw = 0.84 + 0.16 * sin(uTime * 2.5 + fk * 1.15);
+              float g = exp(-dot(d, d) * 62.0);
+              float core = exp(-dot(d, d) * 520.0);
+              base += (vec3(0.10, 0.48, 0.96) * g * 0.26 + vec3(0.86, 0.95, 1.0) * core * 0.50) * uEncoreLights * tw;
+            }
+          }
+
+          // Dynamic discrete jewel echo clusters responding to music & her touch
+          for (int i = 0; i < 6; i++) {
+            float power = uEchoLights[i].y;
+            if (power < 0.004) continue;
+            vec2 lp = vec2(uEchoLights[i].x, 0.072);
+            vec2 d = envUv - lp;
+            d.x *= 5.2;
+            d.y *= 9.2;
+            float g = exp(-dot(d, d) * 46.0);
+            float core = exp(-dot(d, d) * 380.0);
+            vec3 blueSea = vec3(0.055, 0.36, 0.90);
+            vec3 silver  = vec3(0.78, 0.90, 0.99);
+            vec3 warm    = vec3(0.94, 0.84, 0.68);
+            vec3 tint = mix(blueSea, warm, uEchoLights[i].z * 0.34);
+            base += (tint * g * 0.38 + silver * core * 0.48) * power;
+          }
+
+          // Intimate darkening for Act 4 confession stillness
+          base *= (1.0 - uQuietDim * 0.62);
+          return base;
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          float horizon = 0.675;
+
+          vec3 cVoid   = vec3(0.0022, 0.0055, 0.0135);
+          vec3 cNear   = vec3(0.0055, 0.0165, 0.0420);
+          vec3 cUnder  = vec3(0.0100, 0.0480, 0.1300);
+          vec3 cKarry  = vec3(0.0350, 0.1750, 0.5400);
+          vec3 cSilver = vec3(0.7600, 0.8900, 0.9800);
+          vec3 cWarm   = vec3(0.8800, 0.7600, 0.5600);
+
+          vec3 col = cVoid;
+
+          if (uv.y >= horizon) {
+            float skyT = (uv.y - horizon) / (1.0 - horizon);
+            vec3 skyLow = mix(vec3(0.0075, 0.021, 0.054), vec3(0.004, 0.011, 0.028), uQuietDim);
+            col = mix(skyLow, cVoid, pow(skyT, 0.58));
+
+            vec2 envUv = vec2(uv.x, clamp(skyT * 1.65, 0.0, 1.0));
+            vec3 distant = sampleHorizonLights(envUv, 0.60);
+            col += distant * smoothstep(0.66, 0.0, skyT) * 1.02;
+
+            float ridge = 0.016 * sin(uv.x * 3.8 + 1.1) + 0.009 * sin(uv.x * 9.2 - 0.6) + 0.014;
+            float ridgeMask = smoothstep(ridge + 0.012, ridge - 0.004, skyT) * smoothstep(0.0, 0.006, skyT);
+            col *= (1.0 - ridgeMask * 0.42);
+          } else {
+            float depth = (horizon - uv.y) / horizon;
+            float zPlane = 1.0 / (depth + 0.085);
+            vec2 wp = vec2((uv.x - 0.5) * zPlane * 1.15, zPlane * 0.52);
+
+            float eps = 0.03;
+            float oh0 = oceanHeight(wp, uTime);
+            float ohX = (oceanHeight(wp + vec2(eps, 0.0), uTime) - oh0) / eps;
+            float ohZ = (oceanHeight(wp + vec2(0.0, eps), uTime) - oh0) / eps;
+
+            float nearSwell = sin(uv.x * 5.8 + uv.y * 22.0 - uTime * 0.58) * 0.014
+                            + sin(uv.x * -4.2 + uv.y * 15.0 + uTime * 0.44) * 0.009;
+            float calmFactor = 1.0 - uQuietDim * 0.35;
+            float antiAlias = smoothstep(0.0, 0.075, depth) * smoothstep(1.06, 0.72, depth);
+            float waveTiltX = (ohX * 0.052 * antiAlias + nearSwell * 0.55 * smoothstep(0.42, 0.95, depth)) * calmFactor;
+            float waveTiltZ = (ohZ * 0.074 * antiAlias + nearSwell * 0.85 * smoothstep(0.42, 0.95, depth)) * calmFactor;
+
+            float hL = readHV(uSim, uv - vec2(uTexel.x, 0.0)).x;
+            float hR = readHV(uSim, uv + vec2(uTexel.x, 0.0)).x;
+            float hD = readHV(uSim, uv - vec2(0.0, uTexel.y)).x;
+            float hU = readHV(uSim, uv + vec2(0.0, uTexel.y)).x;
+
+            float simGain = mix(1.0, 2.2, smoothstep(0.0, 0.85, depth));
+            float nx = waveTiltX + (hL - hR) * simGain;
+            float nz = waveTiltZ + (hD - hU) * simGain * 1.35;
+            vec3 N = normalize(vec3(nx, 1.0, nz));
+
+            vec3 V = normalize(vec3((uv.x - 0.5) * 0.42, mix(0.09, 0.62, pow(depth, 0.82)), 1.0));
+            float ndotv = max(dot(N, V), 0.0);
+            float fresnel = 0.025 + 0.975 * pow(1.0 - ndotv, 4.5);
+
+            vec2 reflUv = vec2(
+              clamp(uv.x + N.x * (0.24 + depth * 0.14) + depth * 0.17, 0.01, 0.99),
+              clamp(depth * 0.24 + abs(N.z) * 0.22 + 0.02, 0.005, 0.98)
+            );
+            float reflBlur = mix(0.14, 0.52, depth);
+            vec3 envRefl = sampleHorizonLights(reflUv, reflBlur);
+
+            float diag = abs((uv.x - 0.70) + depth * 0.36);
+            float corridor = exp(-diag * diag * 7.8);
+
+            vec3 L_silver = normalize(vec3(0.36, 0.20, 0.91));
+            vec3 H_silver = normalize(L_silver + V);
+            float glintSharp = pow(max(dot(N, H_silver), 0.0), 420.0);
+            float glintMid   = pow(max(dot(N, H_silver), 0.0), 58.0);
+
+            vec3 L_blue = normalize(vec3(0.14, 0.16, 0.97));
+            vec3 H_blue = normalize(L_blue + V);
+            float blueSheen = pow(max(dot(N, H_blue), 0.0), 32.0);
+
+            float nearFade = smoothstep(1.0, 0.38, depth);
+            vec3 waterBody = mix(cNear, cVoid, smoothstep(0.06, 0.84, depth));
+            waterBody += cUnder * corridor * 0.24 * nearFade * (1.0 - uQuietDim * 0.55);
+            waterBody += vec3(0.005, 0.018, 0.048) * smoothstep(0.45, 0.95, depth) * (0.5 + 0.5 * sin(uv.y * 24.0 + N.z * 7.0 - uTime * 0.58));
+
+            float dimWater = 1.0 - uQuietDim * 0.52;
+            vec3 reflected = envRefl * (0.92 + 0.68 * corridor) * (0.24 + 0.76 * nearFade);
+            reflected += cKarry * blueSheen * (0.44 + 0.70 * corridor) * nearFade * dimWater;
+            reflected += cSilver * (glintMid * 0.15 + glintSharp * 2.50) * (0.24 + 0.92 * corridor) * (0.28 + 0.72 * nearFade) * dimWater;
+            reflected += cWarm * glintSharp * (0.24 + uShoreWarmGlow * 0.36) * corridor * nearFade * dimWater;
+
+            col = mix(waterBody, reflected, clamp(fresnel * 1.15, 0.04, 0.96));
+
+            // Silver fingertip wake glints
+            for (int i = 0; i < 6; i++) {
+              float ga = uTrailGlints[i].z;
+              if (ga < 0.004) continue;
+              vec2 dg = uv - uTrailGlints[i].xy;
+              dg.x *= uAspect;
+              float gCore = exp(-dot(dg, dg) / 0.000022);
+              float gHalo = exp(-dot(dg, dg) / 0.00024);
+              col += (cSilver * gCore * 0.92 + cKarry * gHalo * 0.32) * ga;
+            }
+
+            // Crisp aspect-accurate 4:1 underwater refracted "09:21" in the calm dark cobalt pocket
+            if (uEggAlpha > 0.002) {
+              float boxH = 0.042;
+              float boxW = boxH * 4.0 / max(0.35, uAspect);
+              vec2 clockBox = (uv - vec2(0.37, uEggY)) / vec2(boxW, boxH) + 0.5;
+              vec2 warped = clockBox + vec2(N.x * 0.085, N.z * 0.070);
+              if (warped.x >= 0.0 && warped.x <= 1.0 && warped.y >= 0.0 && warped.y <= 1.0) {
+                float mask = texture(uClock, vec2(warped.x, 1.0 - warped.y)).a;
+                float slope = length(vec2(hL - hR, hD - hU));
+                float clarity = exp(-slope * 2.2);
+                col += mix(cSilver, cWarm, 0.22) * mask * uEggAlpha * clarity * 0.84;
+              }
+            }
+          }
+
+          // Soft atmospheric horizon mist softening the skyline seam
+          float horizonMist = exp(-pow((uv.y - horizon) * 26.0, 2.0));
+          float mistGlow = exp(-pow((uv.x - 0.66) * 2.2, 2.0));
+          col = mix(col, col + vec3(0.015, 0.048, 0.125) * (0.38 + 0.62 * mistGlow) * (1.0 - uQuietDim * 0.6), horizonMist * 0.66);
+
+          // Gentle lower calm shading so typography floats with crystal-clear film legibility (zero cards!)
+          float lowerCalm = smoothstep(0.48, 0.0, uv.y);
+          col *= (1.0 - lowerCalm * (0.34 + uQuietDim * 0.16));
+
+          fragColor = vec4(max(col, vec3(0.0)), 1.0);
+        }
+      `;
+
+      const FS_BRIGHT = `#version 300 es
+        precision mediump float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uScene;
+        void main() {
+          vec3 c = texture(uScene, vUv).rgb;
+          float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float keep = smoothstep(0.66, 1.35, lum);
+          fragColor = vec4(c * keep, 1.0);
+        }
+      `;
+
+      const FS_BLUR = `#version 300 es
+        precision mediump float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uTex;
+        uniform vec2 uDir;
+        void main() {
+          vec3 sum = texture(uTex, vUv).rgb * 0.227027;
+          sum += texture(uTex, vUv + uDir * 1.3846).rgb * 0.316216;
+          sum += texture(uTex, vUv - uDir * 1.3846).rgb * 0.316216;
+          sum += texture(uTex, vUv + uDir * 3.2307).rgb * 0.070270;
+          sum += texture(uTex, vUv - uDir * 3.2307).rgb * 0.070270;
+          fragColor = vec4(sum, 1.0);
+        }
+      `;
+
+      const FS_FINAL = `#version 300 es
+        precision mediump float;
+        in vec2 vUv;
+        out vec4 fragColor;
+        uniform sampler2D uScene;
+        uniform sampler2D uBloom;
+        uniform float uTime;
+
+        vec3 aces(vec3 x) {
+          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+        float grain(vec2 p, float t) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031 + fract(t * 0.37));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z) - 0.5;
+        }
+        void main() {
+          vec3 scene = texture(uScene, vUv).rgb;
+          vec3 bloom = texture(uBloom, vUv).rgb;
+          vec3 lin = scene + bloom * 0.48;
+          vec3 mapped = aces(lin);
+          vec3 srgb = pow(mapped, vec3(1.0 / 2.2));
+          srgb += grain(gl_FragCoord.xy, uTime) * 0.015;
+          fragColor = vec4(clamp(srgb, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function buildProgram(fsSrc) {
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+          return s;
+        };
+        const p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, VS));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+        return p;
+      }
+
+      const progSim = buildProgram(FS_SIM);
+      const progScene = buildProgram(FS_SCENE);
+      const progBright = buildProgram(FS_BRIGHT);
+      const progBlur = buildProgram(FS_BLUR);
+      const progFinal = buildProgram(FS_FINAL);
+
+      function makeEnvironmentTexture(blurPx) {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#02050b";
+        g.fillRect(0, 0, 512, 256);
+        if (blurPx > 0) g.filter = `blur(${blurPx}px)`;
+
+        const clusters = [
+          { x: 0.72, y: 0.90, r: 88, col: "rgba(32, 118, 248, 0.50)" },
+          { x: 0.60, y: 0.93, r: 102, col: "rgba(18, 84, 194, 0.42)" },
+          { x: 0.83, y: 0.92, r: 66, col: "rgba(84, 174, 255, 0.34)" },
+          { x: 0.40, y: 0.95, r: 72, col: "rgba(15, 68, 162, 0.26)" },
+          { x: 0.22, y: 0.96, r: 50, col: "rgba(12, 52, 128, 0.16)" }
+        ];
+        clusters.forEach((cl) => {
+          const rg = g.createRadialGradient(cl.x * 512, cl.y * 256, 0, cl.x * 512, cl.y * 256, cl.r);
+          rg.addColorStop(0, cl.col);
+          rg.addColorStop(1, "rgba(0,0,0,0)");
+          g.fillStyle = rg;
+          g.fillRect(0, 0, 512, 256);
+        });
+
+        const mg = g.createRadialGradient(512 * 0.73, 256 * 0.87, 1, 512 * 0.73, 256 * 0.87, 42);
+        mg.addColorStop(0, "rgba(235, 246, 255, 0.86)");
+        mg.addColorStop(0.26, "rgba(124, 198, 255, 0.50)");
+        mg.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = mg;
+        g.fillRect(0, 0, 512, 256);
+
+        const seeds = [
+          [0.73, 0.88, 18, 0.085], [0.62, 0.91, 24, 0.10],
+          [0.83, 0.90, 14, 0.075], [0.46, 0.93, 14, 0.085],
+          [0.27, 0.95, 9, 0.065],  [0.14, 0.96, 5, 0.05]
+        ];
+        let s = 921;
+        const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+        for (const [cx, cy, cnt, spread] of seeds) {
+          for (let i = 0; i < cnt; i++) {
+            const x = (cx + (rnd() - 0.5) * spread * 2) * 512;
+            const y = Math.min(252, (cy + (rnd() - 0.5) * spread * 0.42) * 256);
+            const rad = 1.1 + rnd() * 2.6;
+            const isWarm = rnd() < 0.10;
+            const isSilver = !isWarm && rnd() < 0.24;
+            const col = isWarm
+              ? `rgba(238, 224, 198, ${0.38 + rnd() * 0.36})`
+              : isSilver
+                ? `rgba(224, 242, 255, ${0.52 + rnd() * 0.40})`
+                : `rgba(76, 170, 255, ${0.46 + rnd() * 0.46})`;
+            const lg = g.createRadialGradient(x, y, 0, x, y, rad * 2.5);
+            lg.addColorStop(0, col);
+            lg.addColorStop(1, "rgba(0,0,0,0)");
+            g.fillStyle = lg;
+            g.beginPath(); g.arc(x, y, rad * 2.5, 0, Math.PI * 2); g.fill();
+          }
+        }
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        return tex;
+      }
+
+      function makeClockTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 64;
+        const g = c.getContext("2d");
+        g.clearRect(0, 0, 256, 64);
+        g.fillStyle = "#ffffff";
+        g.font = "400 40px -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.shadowColor = "rgba(145, 212, 255, 0.72)";
+        g.shadowBlur = 6;
+        g.fillText("09:21", 128, 34);
+
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        return tex;
+      }
+
+      const envTexSharp = makeEnvironmentTexture(0);
+      const envTexBlur = makeEnvironmentTexture(8);
+      const clockTex = makeClockTexture();
+
+      let sceneFBO = null, bloomA = null, bloomB = null;
+      let viewW = 390, viewH = 844, dpr = 2;
+
+      function rebuildScreenFBOs() {
+        if (sceneFBO) { gl.deleteTexture(sceneFBO.tex); gl.deleteFramebuffer(sceneFBO.fbo); }
+        if (bloomA)   { gl.deleteTexture(bloomA.tex);   gl.deleteFramebuffer(bloomA.fbo); }
+        if (bloomB)   { gl.deleteTexture(bloomB.tex);   gl.deleteFramebuffer(bloomB.fbo); }
+
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(viewW * dpr));
+        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+
+        sceneFBO = createColorFBO(canvas.width, canvas.height, true);
+        const bw = Math.max(2, Math.floor(canvas.width / 4));
+        const bh = Math.max(2, Math.floor(canvas.height / 4));
+        bloomA = createColorFBO(bw, bh, true);
+        bloomB = createColorFBO(bw, bh, true);
+      }
+      window.addEventListener("resize", rebuildScreenFBOs);
+      rebuildScreenFBOs();
+
+      const pendingImpulses = [];
+      const echoLights = Array.from({ length: 6 }, () => ({ x: 0.5, p: 0, warm: 0 }));
+      let echoSlot = 0;
+      const trailGlints = Array.from({ length: 6 }, () => ({ x: 0.5, y: 0.5, a: 0 }));
+      let glintSlot = 0;
+
+      let calmHold = { x: 0.5, y: 0.5, strength: 0 };
+      let eggAlpha = 0, eggTarget = 0, eggY = 0.44;
+      let shoreLeft = 0.25, shoreLeftTarget = 0.25;
+      let shoreWarm = 0, shoreWarmTarget = 0;
+      let encoreGlow = 0, encoreTarget = 0;
+      let quietDim = 0.12, quietDimTarget = 0.12;
+
+      function pushImpulse(uvX, uvY, radius, strength) {
+        if (pendingImpulses.length < 32) {
+          pendingImpulses.push(uvX, uvY, radius, strength);
+        }
+      }
+
+      function pulseEchoLight(nx, strength, forceWarm = false) {
+        const slot = echoLights[echoSlot % echoLights.length];
+        echoSlot++;
+        slot.x = Math.max(0.14, Math.min(0.86, nx));
+        slot.p = Math.min(0.78, 0.36 + strength * 0.85);
+        slot.warm = forceWarm ? 1.0 : (Math.random() < 0.22 ? 1.0 : 0.0);
+        pushImpulse(slot.x, 0.64, 0.026, -0.028);
+      }
+
+      function addTrailGlint(uvX, uvY) {
+        const g = trailGlints[glintSlot % trailGlints.length];
+        glintSlot++;
+        g.x = uvX + (Math.random() - 0.5) * 0.018;
+        g.y = uvY + (Math.random() - 0.5) * 0.014;
+        g.a = 0.85;
+      }
+
+      const uSim = {
+        state: gl.getUniformLocation(progSim, "uState"),
+        texel: gl.getUniformLocation(progSim, "uTexel"),
+        aspect: gl.getUniformLocation(progSim, "uAspect"),
+        damping: gl.getUniformLocation(progSim, "uDamping"),
+        impCount: gl.getUniformLocation(progSim, "uImpCount"),
+        impulses: gl.getUniformLocation(progSim, "uImpulses"),
+        calmHold: gl.getUniformLocation(progSim, "uCalmHold")
+      };
+      const uScene = {
+        sim: gl.getUniformLocation(progScene, "uSim"),
+        env: gl.getUniformLocation(progScene, "uEnv"),
+        envBlur: gl.getUniformLocation(progScene, "uEnvBlur"),
+        clock: gl.getUniformLocation(progScene, "uClock"),
+        texel: gl.getUniformLocation(progScene, "uTexel"),
+        time: gl.getUniformLocation(progScene, "uTime"),
+        aspect: gl.getUniformLocation(progScene, "uAspect"),
+        eggAlpha: gl.getUniformLocation(progScene, "uEggAlpha"),
+        eggY: gl.getUniformLocation(progScene, "uEggY"),
+        shoreLeftGlow: gl.getUniformLocation(progScene, "uShoreLeftGlow"),
+        shoreWarmGlow: gl.getUniformLocation(progScene, "uShoreWarmGlow"),
+        encoreLights: gl.getUniformLocation(progScene, "uEncoreLights"),
+        quietDim: gl.getUniformLocation(progScene, "uQuietDim"),
+        echoLights: gl.getUniformLocation(progScene, "uEchoLights"),
+        trailGlints: gl.getUniformLocation(progScene, "uTrailGlints")
+      };
+      const uBright = { scene: gl.getUniformLocation(progBright, "uScene") };
+      const uBlur = { tex: gl.getUniformLocation(progBlur, "uTex"), dir: gl.getUniformLocation(progBlur, "uDir") };
+      const uFinal = {
+        scene: gl.getUniformLocation(progFinal, "uScene"),
+        bloom: gl.getUniformLocation(progFinal, "uBloom"),
+        time: gl.getUniformLocation(progFinal, "uTime")
+      };
+
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+
+      const STEP_DT = 1 / 60;
+      let accum = 0, lastNow = performance.now(), elapsed = 0;
+      let nextDrop = 2.0;
+      const echoFlat = new Float32Array(6 * 3);
+      const glintFlat = new Float32Array(6 * 3);
+      const impFlat = new Float32Array(8 * 4);
+
+      function stepSim() {
+        gl.useProgram(progSim);
+        gl.viewport(0, 0, SIM_W, SIM_H);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, simB.fbo);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, simA.tex);
+        gl.uniform1i(uSim.state, 0);
+        gl.uniform2f(uSim.texel, 1 / SIM_W, 1 / SIM_H);
+        gl.uniform1f(uSim.aspect, viewW / Math.max(1, viewH));
+        gl.uniform1f(uSim.damping, 0.976);
+
+        const count = Math.min(8, pendingImpulses.length / 4);
+        gl.uniform1i(uSim.impCount, count);
+        if (count > 0) {
+          for (let i = 0; i < count * 4; i++) impFlat[i] = pendingImpulses[i];
+          gl.uniform4fv(uSim.impulses, impFlat);
+          pendingImpulses.splice(0, count * 4);
+        }
+        gl.uniform3f(uSim.calmHold, calmHold.x, calmHold.y, calmHold.strength);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        const tmp = simA; simA = simB; simB = tmp;
+      }
+
+      function render(now) {
+        const dt = Math.min(Math.max((now - lastNow) / 1000, 0.001), 0.05);
+        lastNow = now;
+
+        if (!document.hidden) {
+          elapsed += dt;
+          accum += dt;
+
+          nextDrop -= dt;
+          if (nextDrop <= 0) {
+            nextDrop = 4.2 + Math.random() * 3.8;
+            pushImpulse(0.36 + Math.random() * 0.42, 0.24 + Math.random() * 0.34, 0.028, -0.052);
+          }
+
+          let steps = 0;
+          while (accum >= STEP_DT && steps < 2) {
+            stepSim();
+            accum -= STEP_DT;
+            steps++;
+          }
+
+          const ease = 1 - Math.exp(-2.4 * dt);
+          eggAlpha += (eggTarget - eggAlpha) * (1 - Math.exp(-3.0 * dt));
+          shoreLeft += (shoreLeftTarget - shoreLeft) * ease;
+          shoreWarm += (shoreWarmTarget - shoreWarm) * ease;
+          encoreGlow += (encoreTarget - encoreGlow) * ease;
+          quietDim += (quietDimTarget - quietDim) * ease;
+
+          for (let i = 0; i < 6; i++) {
+            echoLights[i].p *= Math.exp(-1.18 * dt);
+            echoFlat[i * 3] = echoLights[i].x;
+            echoFlat[i * 3 + 1] = echoLights[i].p;
+            echoFlat[i * 3 + 2] = echoLights[i].warm;
+
+            trailGlints[i].a *= Math.exp(-1.6 * dt);
+            glintFlat[i * 3] = trailGlints[i].x;
+            glintFlat[i * 3 + 1] = trailGlints[i].y;
+            glintFlat[i * 3 + 2] = trailGlints[i].a;
+          }
+
+          // Pass 2: Scene
+          gl.useProgram(progScene);
+          gl.viewport(0, 0, sceneFBO.w, sceneFBO.h);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fbo);
+
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, simA.tex); gl.uniform1i(uScene.sim, 0);
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, envTexSharp); gl.uniform1i(uScene.env, 1);
+          gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, envTexBlur); gl.uniform1i(uScene.envBlur, 2);
+          gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, clockTex); gl.uniform1i(uScene.clock, 3);
+
+          gl.uniform2f(uScene.texel, 1 / SIM_W, 1 / SIM_H);
+          gl.uniform1f(uScene.time, elapsed);
+          gl.uniform1f(uScene.aspect, viewW / Math.max(1, viewH));
+          gl.uniform1f(uScene.eggAlpha, eggAlpha);
+          gl.uniform1f(uScene.eggY, eggY);
+          gl.uniform1f(uScene.shoreLeftGlow, shoreLeft);
+          gl.uniform1f(uScene.shoreWarmGlow, shoreWarm);
+          gl.uniform1f(uScene.encoreLights, encoreGlow);
+          gl.uniform1f(uScene.quietDim, quietDim);
+          gl.uniform3fv(uScene.echoLights, echoFlat);
+          gl.uniform3fv(uScene.trailGlints, glintFlat);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          // Pass 3: Bright extract
+          gl.useProgram(progBright);
+          gl.viewport(0, 0, bloomA.w, bloomA.h);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex); gl.uniform1i(uBright.scene, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          // Pass 4: Gaussian blur H -> V
+          gl.useProgram(progBlur);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, bloomB.fbo);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bloomA.tex); gl.uniform1i(uBlur.tex, 0);
+          gl.uniform2f(uBlur.dir, 1.4 / bloomA.w, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, bloomA.fbo);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, bloomB.tex); gl.uniform1i(uBlur.tex, 0);
+          gl.uniform2f(uBlur.dir, 0, 1.4 / bloomA.h);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+          // Pass 5: ACES Filmic Composite
+          gl.useProgram(progFinal);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneFBO.tex); gl.uniform1i(uFinal.scene, 0);
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloomA.tex); gl.uniform1i(uFinal.bloom, 1);
+          gl.uniform1f(uFinal.time, elapsed);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+        requestAnimationFrame(render);
+      }
+
+      setTimeout(() => pushImpulse(0.60, 0.44, 0.030, -0.08), 250);
+      requestAnimationFrame(render);
+
+      return {
+        pushImpulse,
+        pulseEchoLight,
+        addTrailGlint,
+        setSceneMood(actIdx) {
+          // Mood orchestration strictly within the photographic HDR night-sea palette!
+          if (actIdx === 0) {
+            shoreLeftTarget = 0.25; shoreWarmTarget = 0.0; quietDimTarget = 0.14;
+          } else if (actIdx === 1) {
+            shoreLeftTarget = 1.0; shoreWarmTarget = 0.0; quietDimTarget = 0.0;
+            eggY = 0.46; // Safely above Act 1 lower text!
+          } else if (actIdx === 2) {
+            shoreLeftTarget = 0.55; shoreWarmTarget = 1.0; quietDimTarget = 0.06;
+          } else if (actIdx === 3) {
+            shoreLeftTarget = 0.72; shoreWarmTarget = 0.45; quietDimTarget = 0.10;
+          } else if (actIdx === 4) {
+            shoreLeftTarget = 0.18; shoreWarmTarget = 0.10; quietDimTarget = 0.78;
+          } else if (actIdx === 5) {
+            shoreLeftTarget = 1.0; shoreWarmTarget = 0.50; quietDimTarget = 0.0;
+            eggY = 0.36; // Graceful center-lower ocean water in Act 5
+          }
+        },
+        setEncoreLights(on) { encoreTarget = on ? 1.0 : 0.0; },
+        setCalmHold(uvX, uvY, strength) { calmHold.x = uvX; calmHold.y = uvY; calmHold.strength = strength; },
+        setEggVisible(on) { eggTarget = on ? 1.0 : 0.0; }
+      };
+    })();
+
+    /* ============================================================
+       3. RESTRAINED FILM-GRADE OVERLAY STAGE CANVAS
+          Draws ONLY the high-craft poetic elements above the WebGL2 HDR sea:
+          - Act 0: Collector-grade translucent midnight sapphire vinyl + metallic tonearm
+          - Act 2: Whisper-faint diagonal moonlight cinema beam & floating dust motes in upper sky
+          - Act 3: Real music-theory-accurate 2-bar treble staff synced live to the playing motif
+          - Act 4: Hair-thin real-audio (AnalyserNode) breathing silver-warm silk voice line
+          - Act 5: Subtle photographic rising silver-blue light sparks over horizon when playing
+       ============================================================ */
+    const Stage = (() => {
+      const canvas = document.getElementById("stage-canvas");
+      const ctx = canvas.getContext("2d");
+      let w = 390, h = 844, dpr = 2;
+
+      let act = 0;
+      let elapsed = 0;
+      let lastTime = performance.now();
+
+      function makeGlowSprite(r, g, b, size = 64) {
+        const c = document.createElement("canvas");
+        c.width = c.height = size;
+        const x = c.getContext("2d");
+        const grad = x.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+        grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+        grad.addColorStop(0.38, `rgba(${r},${g},${b},0.36)`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        x.fillStyle = grad;
+        x.fillRect(0, 0, size, size);
+        return c;
+      }
+      const spriteDeep = makeGlowSprite(24, 96, 224, 64);
+      const spriteWarm = makeGlowSprite(244, 226, 192, 64);
+
+      // Act 0 Vinyl state
+      let vinylTex = null;
+      let vinylDiam = 286;
+      let vinylAngle = 0;
+      let vinylAngVel = 0.08;
+      let vinylTargetVel = 0.08;
+      let needleProg = 0;
+      let needleTarget = 0;
+      let vinylExpand = 0;
+      let vinylExpanding = false;
+      let vinylLightAngle = -0.58;
+      let vinylTargetLight = -0.58;
+
+      function buildVinylTexture(diam) {
+        const sz = Math.ceil(diam * dpr);
+        const c = document.createElement("canvas");
+        c.width = c.height = sz;
+        const g = c.getContext("2d");
+        g.scale(dpr, dpr);
+        const cx = diam / 2, cy = diam / 2, R = diam * 0.485;
+
+        // Deep midnight sapphire translucent vinyl
+        const bg = g.createRadialGradient(cx, cy, R * 0.22, cx, cy, R);
+        bg.addColorStop(0, "rgba(14, 38, 92, 0.94)");
+        bg.addColorStop(0.45, "rgba(5, 14, 36, 0.93)");
+        bg.addColorStop(0.84, "rgba(10, 28, 68, 0.90)");
+        bg.addColorStop(0.97, "rgba(38, 102, 206, 0.40)");
+        bg.addColorStop(1, "rgba(164, 214, 255, 0.24)");
+        g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = bg; g.fill();
+
+        const bands = [
+          [0.42, 0.54, 1.35],
+          [0.56, 0.70, 1.15],
+          [0.72, 0.84, 1.45],
+          [0.86, 0.95, 1.20]
+        ];
+        for (const [r0, r1, step] of bands) {
+          for (let r = R * r0; r < R * r1; r += step) {
+            g.beginPath();
+            g.arc(cx, cy, r, 0, Math.PI * 2);
+            const bright = (Math.floor(r * 7) % 5 === 0);
+            g.strokeStyle = bright ? "rgba(154, 212, 255, 0.14)" : "rgba(2, 7, 20, 0.48)";
+            g.lineWidth = 0.65;
+            g.stroke();
+          }
+          g.beginPath();
+          g.arc(cx, cy, R * r1 + 1.2, 0, Math.PI * 2);
+          g.strokeStyle = "rgba(124, 196, 255, 0.08)";
+          g.lineWidth = 1.5;
+          g.stroke();
+        }
+
+        for (let k = 0; k < 28; k++) {
+          const a = (k / 28) * Math.PI * 2 + (k % 3) * 0.17;
+          const rr = R * (0.46 + (k * 0.017) % 0.46);
+          g.beginPath();
+          g.arc(cx, cy, rr, a, a + 0.18);
+          g.strokeStyle = "rgba(186, 224, 255, 0.08)";
+          g.lineWidth = 0.7;
+          g.stroke();
+        }
+
+        // Minimal center label ("2027" + subtle "NO. 0921")
+        const lr = R * 0.30;
+        const lg = g.createRadialGradient(cx - lr * 0.2, cy - lr * 0.2, 2, cx, cy, lr);
+        lg.addColorStop(0, "#143472");
+        lg.addColorStop(0.65, "#091b42");
+        lg.addColorStop(1, "#050e26");
+        g.beginPath(); g.arc(cx, cy, lr, 0, Math.PI * 2); g.fillStyle = lg; g.fill();
+        g.lineWidth = 0.9; g.strokeStyle = "rgba(234, 216, 183, 0.54)"; g.stroke();
+
+        g.beginPath(); g.arc(cx, cy, lr * 0.82, 0, Math.PI * 2);
+        g.lineWidth = 0.5; g.strokeStyle = "rgba(234, 216, 183, 0.22)"; g.stroke();
+
+        g.fillStyle = "rgba(234, 216, 183, 0.84)";
+        g.textAlign = "center";
+        g.font = `italic 400 ${Math.round(lr * 0.23)}px Georgia, serif`;
+        g.fillText("2027", cx, cy - lr * 0.32);
+
+        g.fillStyle = "rgba(198, 226, 255, 0.64)";
+        g.font = `italic 400 ${Math.round(lr * 0.17)}px Georgia, serif`;
+        g.fillText("NO. 0921", cx, cy + lr * 0.48);
+
+        g.beginPath(); g.arc(cx, cy, 4.0, 0, Math.PI * 2);
+        g.fillStyle = "#020612"; g.fill();
+        g.lineWidth = 1.0; g.strokeStyle = "#ead8b7"; g.stroke();
+
+        return c;
+      }
+
+      // Act 2 Feathered Volumetric Cinema Light Beam (offscreen cached, 100% soft edges!) + Dust Motes
+      let beamTex = null;
+      function buildCinemaBeam() {
+        const bc = document.createElement("canvas");
+        bc.width = Math.ceil(w * dpr);
+        bc.height = Math.ceil(h * dpr);
+        const bg = bc.getContext("2d");
+        bg.scale(dpr, dpr);
+
+        bg.save();
+        bg.translate(w * 0.14, -h * 0.06);
+        bg.rotate(-0.46);
+        const beamH = h * 0.86;
+        const maxHalfW = w * 0.44;
+
+        // Transverse feathered volumetric slices (soft gaussian-like edges, zero hard lines!)
+        for (let i = 0; i < 6; i++) {
+          const frac = (i + 1) / 6;
+          const halfW = maxHalfW * (0.36 + frac * 0.64);
+          const g = bg.createLinearGradient(0, 0, 0, beamH);
+          g.addColorStop(0, `rgba(226, 212, 188, ${0.022 * (1.15 - frac * 0.6)})`);
+          g.addColorStop(0.45, `rgba(154, 198, 248, ${0.014 * (1.15 - frac * 0.6)})`);
+          g.addColorStop(1, "rgba(40, 100, 210, 0)");
+          bg.fillStyle = g;
+          bg.beginPath();
+          bg.moveTo(-halfW * 0.28, 0);
+          bg.lineTo(halfW * 0.28, 0);
+          bg.lineTo(halfW, beamH);
+          bg.lineTo(-halfW, beamH);
+          bg.closePath();
+          bg.fill();
+        }
+        bg.restore();
+        beamTex = bc;
+      }
+
+      const dustMotes = [];
+      function buildDust() {
+        dustMotes.length = 0;
+        for (let i = 0; i < 34; i++) {
+          dustMotes.push({
+            x: Math.random() * w,
+            y: Math.random() * h * 0.65,
+            r: 0.6 + Math.random() * 1.4,
+            vx: (Math.random() - 0.5) * 6,
+            vy: -(2.5 + Math.random() * 7),
+            a: 0.10 + Math.random() * 0.26,
+            p: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Act 4 Audio-Driven Silk Voice Line
+      let voiceWaveQuiet = 0;
+      let waveTouchX = 0.5, waveTouchImp = 0;
+
+      // Act 5 Subtle Filmic Rising Light Sparks (photographic silver-blue bokeh motes over the horizon!)
+      const MAX_SPARKS = 140;
+      const sparks = [];
+
+      function spawnSeaSparks(cx, cy, count = 16) {
+        const colors = ["#9cd4ff", "#e6f4ff", "#f2e2c4", "#5aa8ff"];
+        for (let i = 0; i < count; i++) {
+          if (sparks.length >= MAX_SPARKS) sparks.shift();
+          const spreadAngle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.85;
+          const speed = 28 + Math.random() * 78;
+          sparks.push({
+            x: cx + (Math.random() - 0.5) * 14,
+            y: cy + (Math.random() - 0.5) * 8,
+            vx: Math.cos(spreadAngle) * speed,
+            vy: Math.sin(spreadAngle) * speed - 18,
+            color: colors[i % colors.length],
+            size: 0.9 + Math.random() * 1.4,
+            life: 1.0,
+            decay: 0.42 + Math.random() * 0.34
+          });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.ceil(w * dpr);
+        canvas.height = Math.ceil(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        vinylDiam = Math.min(w * 0.74, h * 0.34, 288);
+        vinylTex = buildVinylTexture(vinylDiam);
+        buildCinemaBeam();
+        buildDust();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function getVinylGeometry() {
+        const cx = w * 0.5;
+        const cy = Math.min(h * 0.33, 286);
+        const R = vinylDiam * 0.485;
+        return { cx, cy, R };
+      }
+
+      function getStylusTipPosition() {
+        const { cx, cy, R } = getVinylGeometry();
+        const pivX = cx + R * 0.92;
+        const pivY = cy - R * 0.72;
+        const armLen = R * 1.18;
+        const armAngle = -0.14 + 0.27;
+        const lx = -10, ly = armLen + 14;
+        const cos = Math.cos(armAngle), sin = Math.sin(armAngle);
+        return {
+          x: pivX + lx * cos - ly * sin,
+          y: pivY + lx * sin + ly * cos
+        };
+      }
+
+      function drawAct0Vinyl(dt) {
+        const { cx, cy, R } = getVinylGeometry();
+        vinylAngVel += (vinylTargetVel - vinylAngVel) * (1 - Math.exp(-3.2 * dt));
+        vinylAngle += vinylAngVel * dt;
+        needleProg += (needleTarget - needleProg) * (1 - Math.exp(-5.4 * dt));
+        vinylLightAngle += (vinylTargetLight - vinylLightAngle) * (1 - Math.exp(-4.5 * dt));
+
+        if (vinylExpanding) {
+          vinylExpand = Math.min(1, vinylExpand + dt * 1.15);
+        }
+
+        const scale = 1 + vinylExpand * 1.8;
+        const fade = Math.max(0, 1 - vinylExpand * 1.15);
+
+        ctx.save();
+        ctx.globalAlpha = fade;
+
+        // Soft ambient ocean blue halo behind vinyl
+        ctx.save();
+        ctx.globalAlpha = fade * 0.42;
+        ctx.drawImage(spriteDeep, cx - R * 1.38, cy - R * 1.38, R * 2.76, R * 2.76);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        ctx.save();
+        ctx.rotate(vinylAngle);
+        ctx.drawImage(vinylTex, -vinylDiam / 2, -vinylDiam / 2, vinylDiam, vinylDiam);
+        ctx.restore();
+
+        // Anisotropic light cone sheen
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.clip();
+        const lx = Math.cos(vinylLightAngle), ly = Math.sin(vinylLightAngle);
+        ctx.rotate(vinylLightAngle);
+        const cone = ctx.createLinearGradient(-R, -R * 0.28, R, R * 0.28);
+        cone.addColorStop(0, "rgba(120, 196, 255, 0)");
+        cone.addColorStop(0.42, "rgba(122, 194, 255, 0.14)");
+        cone.addColorStop(0.50, "rgba(232, 244, 255, 0.25)");
+        cone.addColorStop(0.58, "rgba(234, 216, 183, 0.10)");
+        cone.addColorStop(1, "rgba(120, 196, 255, 0)");
+        ctx.fillStyle = cone;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, -0.40, 0.40); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, Math.PI - 0.40, Math.PI + 0.40); ctx.closePath(); ctx.fill();
+
+        const rimGrad = ctx.createLinearGradient(-lx * R, -ly * R, lx * R, ly * R);
+        rimGrad.addColorStop(0, "rgba(100, 180, 255, 0.04)");
+        rimGrad.addColorStop(0.62, "rgba(140, 206, 255, 0.22)");
+        rimGrad.addColorStop(1, "rgba(234, 246, 255, 0.58)");
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, R - 0.7, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        ctx.restore();
+
+        // Warm metallic tonearm landing on 0.92R outer groove
+        if (vinylExpand < 0.35) {
+          const armAlpha = Math.max(0, 1 - vinylExpand * 3.2);
+          ctx.save();
+          ctx.globalAlpha = fade * armAlpha;
+
+          const pivX = cx + R * 0.92;
+          const pivY = cy - R * 0.72;
+          const armLen = R * 1.18;
+          const armAngle = -0.14 + needleProg * 0.27;
+
+          ctx.save();
+          ctx.translate(pivX + 5, pivY + 8);
+          ctx.rotate(armAngle);
+          ctx.strokeStyle = "rgba(1, 5, 16, 0.52)";
+          ctx.lineWidth = 4.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(6, armLen * 0.55, -10, armLen);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(pivX, pivY);
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(8, 20, 48, 0.95)"; ctx.fill();
+          ctx.lineWidth = 1.0; ctx.strokeStyle = "rgba(234, 216, 183, 0.55)"; ctx.stroke();
+
+          ctx.rotate(armAngle);
+          ctx.fillStyle = "rgba(234, 216, 183, 0.72)";
+          ctx.beginPath(); ctx.roundRect(-4.2, -20, 8.4, 12, 3); ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(6, armLen * 0.55, -10, armLen);
+          ctx.strokeStyle = "#e6e9f2";
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          ctx.translate(-10, armLen);
+          ctx.rotate(0.32);
+          ctx.fillStyle = "#102450";
+          ctx.strokeStyle = "#ead8b7";
+          ctx.lineWidth = 0.95;
+          ctx.beginPath(); ctx.roundRect(-4.2, -2, 8.4, 15, 2.2); ctx.fill(); ctx.stroke();
+
+          if (needleProg > 0.85) {
+            ctx.beginPath(); ctx.arc(0, 13, 3.0, 0, Math.PI * 2);
+            ctx.fillStyle = "#9ad6ff";
+            ctx.shadowColor = "#3c98ff";
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+          ctx.restore();
+
+          ctx.beginPath(); ctx.arc(pivX, pivY, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#ead8b7"; ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawAct2Cinema(dt) {
+        // Feathered volumetric moonlight/projector beam + slow backlit dust motes
+        ctx.save();
+        if (beamTex) {
+          ctx.globalAlpha = 0.88 + 0.12 * Math.sin(elapsed * 0.7);
+          ctx.drawImage(beamTex, 0, 0, w, h);
+        }
+        ctx.globalAlpha = 1;
+
+        for (const d of dustMotes) {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.y < -6) { d.y = h * 0.64; d.x = Math.random() * w; }
+          if (d.x < -6) d.x = w + 6;
+          if (d.x > w + 6) d.x = -6;
+          const a = d.a * (0.55 + 0.45 * Math.sin(elapsed * 1.4 + d.p));
+          ctx.fillStyle = `rgba(236, 228, 212, ${a})`;
+          ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Act 3: Real Readable 2-Bar Treble Staff floating ethereally in the dark sky ABOVE the horizon!
+      function drawAct3SheetMusic() {
+        const staffW = Math.min(w - 56, 330);
+        const left = (w - staffW) / 2;
+        const bottomLineY = Math.min(h * 0.245, 210); // Safely in dark sky above 274px horizon!
+        const lineGap = 10.5;
+
+        ctx.save();
+        // 5 engraved crisp treble staff lines
+        for (let i = 0; i < 5; i++) {
+          const y = bottomLineY - i * lineGap;
+          const lg = ctx.createLinearGradient(left, y, left + staffW, y);
+          lg.addColorStop(0, "rgba(210, 228, 252, 0.10)");
+          lg.addColorStop(0.14, "rgba(210, 228, 252, 0.36)");
+          lg.addColorStop(0.86, "rgba(234, 216, 183, 0.32)");
+          lg.addColorStop(1, "rgba(210, 228, 252, 0.08)");
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + staffW, y); ctx.stroke();
+        }
+
+        const topLineY = bottomLineY - 4 * lineGap;
+        ctx.strokeStyle = "rgba(210, 228, 252, 0.34)";
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(left, topLineY); ctx.lineTo(left, bottomLineY);
+        const midX = left + staffW * 0.56;
+        ctx.moveTo(midX, topLineY); ctx.lineTo(midX, bottomLineY);
+        ctx.moveTo(left + staffW - 4, topLineY); ctx.lineTo(left + staffW - 4, bottomLineY);
+        ctx.stroke();
+        ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.moveTo(left + staffW, topLineY); ctx.lineTo(left + staffW, bottomLineY); ctx.stroke();
+
+        // Refined Treble Clef
+        ctx.fillStyle = "rgba(234, 216, 183, 0.82)";
+        ctx.font = "44px Georgia, serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText("𝄞", left + 4, bottomLineY - 2);
+
+        const { index: activeIdx, time: hitTime } = MusicEngine.getActiveMotif();
+        const ageSec = (performance.now() - hitTime) / 1000;
+        const noteStart = left + 54;
+        const noteSpan = staffW - 74;
+
+        // Delicate legato phrase slur
+        ctx.strokeStyle = "rgba(180, 216, 252, 0.24)";
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(noteStart, topLineY - 11);
+        ctx.quadraticCurveTo(noteStart + noteSpan * 0.22, topLineY - 26, noteStart + noteSpan * 0.42, topLineY - 15);
+        ctx.stroke();
+
+        MusicEngine.MOTIF.forEach((n, i) => {
+          const barOffset = i >= 4 ? 12 : 0;
+          const nx = noteStart + (i / 7) * (noteSpan - 12) + barOffset;
+          const ny = bottomLineY - n.staffStep * (lineGap / 2);
+
+          const isCurrent = i === activeIdx;
+          const glow = isCurrent ? Math.max(0, 1 - ageSec * 0.9) : 0;
+
+          if (n.staffStep >= 10) {
+            const ledY = bottomLineY - 10 * (lineGap / 2);
+            ctx.strokeStyle = isCurrent ? "rgba(234, 216, 183, 0.72)" : "rgba(210, 228, 252, 0.34)";
+            ctx.lineWidth = 0.85;
+            ctx.beginPath(); ctx.moveTo(nx - 8.5, ledY); ctx.lineTo(nx + 8.5, ledY); ctx.stroke();
+          }
+
+          if (glow > 0.02) {
+            const r = 16 + (1 - glow) * 16;
+            ctx.save();
+            ctx.globalAlpha = glow * 0.72;
+            ctx.drawImage(spriteWarm, nx - r, ny - r, r * 2, r * 2);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(nx, ny);
+          ctx.rotate(-0.32);
+          ctx.fillStyle = isCurrent
+            ? `rgba(248, 232, 198, ${0.78 + glow * 0.22})`
+            : "rgba(164, 210, 255, 0.64)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.9, 3.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          const stemDown = n.staffStep >= 4;
+          ctx.strokeStyle = isCurrent ? "#f5e4c2" : "rgba(164, 210, 255, 0.56)";
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          if (stemDown) {
+            ctx.moveTo(nx - 4.2, ny + 1);
+            ctx.lineTo(nx - 4.2, ny + 27);
+          } else {
+            ctx.moveTo(nx + 4.2, ny - 1);
+            ctx.lineTo(nx + 4.2, ny - 27);
+          }
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Act 4: Hair-Thin Real-Audio Breathing Silk Voice Line above the dimmed horizon
+      function drawAct4VoiceWave(dt) {
+        waveTouchImp *= Math.exp(-3.4 * dt);
+        const rms = MusicEngine.getRealRMS();
+        const calmMult = 1 - voiceWaveQuiet * 0.62;
+        const amp = (3.5 + rms * 24 + waveTouchImp * 22) * calmMult;
+
+        const y0 = Math.min(h * 0.23, 196);
+        const pad = 46;
+        const span = w - pad * 2;
+
+        const lines = [
+          { color: "rgba(242, 238, 230, 0.66)", width: 1.05, phase: 0, scale: 1.0 },
+          { color: "rgba(148, 204, 255, 0.24)", width: 0.75, phase: 1.35, scale: 0.62 }
+        ];
+        ctx.save();
+        for (const l of lines) {
+          ctx.beginPath();
+          for (let x = pad; x <= w - pad; x += 3) {
+            const norm = (x - pad) / span;
+            const env = Math.pow(Math.sin(norm * Math.PI), 1.7);
+            const distTouch = Math.abs(norm - waveTouchX);
+            const pluck = Math.exp(-distTouch * 6.5) * Math.sin(distTouch * 24 - elapsed * 10) * waveTouchImp * 14;
+            const y = y0 + (Math.sin(norm * Math.PI * 5 + elapsed * 2.0 + l.phase) * amp + pluck) * env * l.scale;
+            if (x === pad) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = l.width;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSparks(dt) {
+        if (sparks.length === 0) return;
+        const drag = Math.exp(-1.55 * dt);
+        ctx.save();
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.vx *= drag;
+          s.vy = s.vy * drag - 8 * dt; // Gently drifts upward like sea mist / light motes
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= s.decay * dt;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, s.life * 0.78);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size * (0.4 + 0.6 * s.life), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function frame(now) {
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0.001), 0.05);
+        lastTime = now;
+
+        if (!document.hidden) {
+          elapsed += dt;
+          ctx.clearRect(0, 0, w, h);
+
+          if (act === 0) drawAct0Vinyl(dt);
+          else if (act === 2) drawAct2Cinema(dt);
+          else if (act === 3) drawAct3SheetMusic();
+          else if (act === 4) drawAct4VoiceWave(dt);
+
+          drawSparks(dt);
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      return {
+        setAct(idx) {
+          act = idx;
+          if (idx === 0) {
+            vinylExpand = 0; vinylExpanding = false;
+            needleTarget = 0; vinylTargetVel = 0.08;
+          }
+          if (idx === 4) voiceWaveQuiet = 0;
+        },
+        getVinylCenter: getVinylGeometry,
+        spinVinyl(deltaRad) {
+          vinylAngle += deltaRad;
+          vinylAngVel = Math.max(-4, Math.min(4, deltaRad * 26));
+          vinylTargetLight = -0.58 + Math.sin(vinylAngle) * 0.45;
+        },
+        dropNeedleAndExpand(onExpandDone) {
+          vinylTargetVel = 1.15;
+          needleTarget = 1;
+          setTimeout(() => {
+            const tip = getStylusTipPosition();
+            if (NightSeaGL) {
+              NightSeaGL.pushImpulse(tip.x / w, Math.min(0.67, 1 - tip.y / h), 0.036, -0.14);
+            }
+            spawnSeaSparks(tip.x, tip.y, 12);
+          }, 340);
+          setTimeout(() => {
+            vinylExpanding = true;
+            if (onExpandDone) setTimeout(onExpandDone, 740);
+          }, 760);
+        },
+        pluckVoiceWave(normX) {
+          waveTouchX = Math.max(0.05, Math.min(0.95, normX));
+          waveTouchImp = 1.0;
+        },
+        quietVoiceWave() { voiceWaveQuiet = 1; },
+        spawnSeaSparks
+      };
+    })();
+
+    /* ============================================================
+       4. 6-ACT STORY DIRECTOR + GESTURES + 09:21 REVEAL + SEA ECHO
+       ============================================================ */
+    const actEls = [0, 1, 2, 3, 4, 5].map(i => document.getElementById(`act-${i}`));
+    const storyNav = document.getElementById("story-nav");
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+    const stepDots = Array.from(document.querySelectorAll(".step-dot"));
+    const stageCanvas = document.getElementById("stage-canvas");
+    const finaleTop = document.getElementById("finale-top");
+
+    let currentAct = 0;
+    let listeningStarted = false;
+    let voiceTimers = [];
+    let voiceStepCount = 0;
+    let eggHideTimer = null;
+    let restoreFinaleDimTimer = null;
+
+    function clearVoiceSequence() {
+      voiceTimers.forEach(clearTimeout);
+      voiceTimers = [];
+    }
+
+    function revealVoiceStep(n) {
+      if (n > voiceStepCount) voiceStepCount = n;
+      const el = document.getElementById(`v-${n}`);
+      if (el) el.classList.add("shown");
+      if (n === 2) {
+        MusicEngine.playIntimateChord();
+        Stage.quietVoiceWave();
+        if (NightSeaGL) NightSeaGL.pushImpulse(0.50, 0.44, 0.032, -0.07);
+      }
+    }
+
+    function runVoiceSequence() {
+      clearVoiceSequence();
+      voiceStepCount = 0;
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`v-${i}`).classList.remove("shown");
+      }
+      const schedule = [
+        [1, 650],
+        [2, 2350],
+        [3, 4950],
+        [4, 7100],
+        [5, 8600]
+      ];
+      schedule.forEach(([step, delay]) => {
+        voiceTimers.push(setTimeout(() => revealVoiceStep(step), delay));
+      });
+    }
+
+    function trigger0921Reveal(durationMs = 3600, dipAudio = false) {
+      if (!NightSeaGL) return;
+      clearTimeout(eggHideTimer);
+      NightSeaGL.setEggVisible(true);
+      NightSeaGL.setEncoreLights(true);
+      if (dipAudio) {
+        MusicEngine.setUnderwaterDip(true);
+        setTimeout(() => MusicEngine.setUnderwaterDip(false), 950);
+      }
+      eggHideTimer = setTimeout(() => {
+        if (!pointerDown && NightSeaGL) {
+          NightSeaGL.setEggVisible(false);
+          NightSeaGL.setEncoreLights(false);
+        }
+      }, durationMs);
+    }
+
+    function setActVisualPositions(activeIdx, animate = true) {
+      actEls.forEach((el, idx) => {
+        el.classList.toggle("is-dragging", !animate);
+        if (idx === activeIdx) {
+          el.classList.add("is-visible", "is-current");
+          el.style.transform = "translate3d(0, 0, 0)";
+          el.style.opacity = "";
+        } else {
+          el.classList.remove("is-current");
+          if (idx >= 1 && idx <= 3 && activeIdx >= 1 && activeIdx <= 3) {
+            const dir = idx < activeIdx ? -1 : 1;
+            el.style.transform = `translate3d(${dir * 26}px, 0, 0)`;
+          } else {
+            el.style.transform = "";
+          }
+          el.style.opacity = "";
+          el.classList.remove("is-visible");
+        }
+      });
+    }
+
+    function goToAct(nextIdx) {
+      nextIdx = Math.max(0, Math.min(5, nextIdx));
+      currentAct = nextIdx;
+      setActVisualPositions(nextIdx, true);
+
+      Stage.setAct(nextIdx);
+      MusicEngine.setAcousticScene(nextIdx);
+      MusicEngine.enableEchoRecording(nextIdx === 5);
+      if (NightSeaGL) {
+        NightSeaGL.setSceneMood(nextIdx);
+        if (nextIdx !== 1 && nextIdx !== 5) {
+          NightSeaGL.setEggVisible(false);
+          NightSeaGL.setEncoreLights(false);
+        }
+      }
+
+      const showNav = nextIdx >= 1 && nextIdx <= 3;
+      storyNav.classList.toggle("is-shown", showNav);
+      btnPrev.disabled = nextIdx <= 1;
+      stepDots.forEach(d => d.classList.toggle("is-active", Number(d.dataset.act) === nextIdx));
+
+      if (nextIdx === 4) {
+        runVoiceSequence();
+      } else {
+        clearVoiceSequence();
+      }
+      if (nextIdx === 5) {
+        finaleTop.classList.remove("soft-dim");
+        document.getElementById("finale-hint").classList.remove("is-hidden");
+      }
+    }
+
+    function beginListening() {
+      if (listeningStarted) return;
+      listeningStarted = true;
+      document.getElementById("cover-copy").classList.add("is-leaving");
+      MusicEngine.playNeedleTouchAndStart(() => {
+        if (NightSeaGL) NightSeaGL.pulseEchoLight(0.66, 0.65, false);
+      });
+      Stage.dropNeedleAndExpand(() => {
+        goToAct(1);
+      });
+    }
+
+    // Wire live audio callbacks to WebGL2 night sea
+    MusicEngine.setCallbacks({
+      onMotifBeat(idx) {
+        if (currentAct === 3 && NightSeaGL) {
+          const nx = 0.22 + (idx / 7) * 0.56;
+          NightSeaGL.pulseEchoLight(nx, 0.42, true);
+          NightSeaGL.pushImpulse(nx, 0.58, 0.022, -0.026);
+        }
+      },
+      onEchoNote(nx) {
+        if (NightSeaGL) NightSeaGL.pulseEchoLight(nx, 0.68, false);
+      },
+      onEchoFinished() {
+        finaleTop.classList.remove("soft-dim");
+      }
+    });
+
+    // Buttons
+    document.getElementById("btn-listen").addEventListener("click", (e) => {
+      e.stopPropagation();
+      beginListening();
+    });
+    btnPrev.addEventListener("click", (e) => { e.stopPropagation(); if (currentAct > 1) goToAct(currentAct - 1); });
+    btnNext.addEventListener("click", (e) => { e.stopPropagation(); if (currentAct >= 1 && currentAct <= 3) goToAct(currentAct + 1); });
+    stepDots.forEach(d => {
+      d.addEventListener("click", (e) => { e.stopPropagation(); goToAct(Number(d.dataset.act)); });
+    });
+    document.getElementById("v-5").addEventListener("click", (e) => {
+      e.stopPropagation();
+      goToAct(5);
+    });
+    document.getElementById("voice-stage").addEventListener("click", (e) => {
+      if (currentAct !== 4 || e.target.id === "v-5") return;
+      const uv = toWaterUV(e.clientX, e.clientY);
+      if (NightSeaGL) NightSeaGL.pushImpulse(uv.x, uv.y, 0.028, -0.075);
+      Stage.pluckVoiceWave(e.clientX / window.innerWidth);
+      if (voiceStepCount < 5) {
+        const next = voiceStepCount + 1;
+        clearVoiceSequence();
+        revealVoiceStep(next);
+        for (let k = next + 1; k <= 5; k++) {
+          voiceTimers.push(setTimeout(() => revealVoiceStep(k), (k - next) * 1800));
+        }
+      }
+    });
+    document.getElementById("btn-replay").addEventListener("click", (e) => {
+      e.stopPropagation();
+      goToAct(1);
+    });
+    document.getElementById("btn-sound").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const on = MusicEngine.toggleMute();
+      e.currentTarget.classList.toggle("is-muted", !on);
+    });
+
+    /* ============================================================
+       5. UNIFIED POINTER GESTURES (Water Ripples + Vinyl Spin + Swipe Nav + 09:21 Hold)
+       ============================================================ */
+    let pointerDown = false;
+    let activePid = null;
+    let pStartX = 0, pStartY = 0;
+    let pLastX = 0, pLastY = 0, pLastTime = 0, pVx = 0;
+    let dragMode = null; // "vinyl" | "swipe" | "water"
+    let vinylPrevAngle = 0;
+    let holdTimer = null;
+
+    function toWaterUV(clientX, clientY) {
+      const w = window.innerWidth, h = window.innerHeight;
+      return {
+        x: Math.max(0.01, Math.min(0.99, clientX / w)),
+        y: Math.max(0.01, Math.min(0.675, 1.0 - clientY / h))
+      };
+    }
+
+    function resetDragState() {
+      pointerDown = false;
+      activePid = null;
+      dragMode = null;
+      clearTimeout(holdTimer);
+      if (NightSeaGL) NightSeaGL.setCalmHold(0.5, 0.5, 0);
+      MusicEngine.setUnderwaterDip(false);
+    }
+
+    stageCanvas.addEventListener("pointerdown", (e) => {
+      pointerDown = true;
+      activePid = e.pointerId;
+      pStartX = pLastX = e.clientX;
+      pStartY = pLastY = e.clientY;
+      pLastTime = performance.now();
+      pVx = 0;
+      dragMode = null;
+      clearTimeout(restoreFinaleDimTimer);
+      try { stageCanvas.setPointerCapture(e.pointerId); } catch {}
+
+      const uv = toWaterUV(e.clientX, e.clientY);
+
+      if (currentAct === 0 && !listeningStarted) {
+        const g = Stage.getVinylCenter();
+        if (Math.hypot(e.clientX - g.cx, e.clientY - g.cy) <= g.R * 1.08) {
+          dragMode = "vinyl";
+          vinylPrevAngle = Math.atan2(e.clientY - g.cy, e.clientX - g.cx);
+          return;
+        }
+        if (NightSeaGL) NightSeaGL.pushImpulse(uv.x, uv.y, 0.028, -0.09);
+        return;
+      }
+
+      // Physical ripple on the HDR night sea in Acts 1..5
+      if (NightSeaGL) NightSeaGL.pushImpulse(uv.x, uv.y, 0.030, -0.11);
+
+      if (currentAct === 5) {
+        dragMode = "water";
+        document.getElementById("finale-hint").classList.add("is-hidden");
+        finaleTop.classList.add("soft-dim");
+        MusicEngine.playSkyZone(e.clientX / window.innerWidth, e.clientY / window.innerHeight, true);
+        if (NightSeaGL) NightSeaGL.addTrailGlint(uv.x, uv.y);
+        Stage.spawnSeaSparks(e.clientX, Math.min(e.clientY, window.innerHeight * 0.62), 14);
+      }
+
+      // Steady 1.2s long-press on Act 1 or Act 5 reveals underwater 09:21 + 9 bay lights!
+      if (currentAct === 1 || currentAct === 5) {
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          if (pointerDown && Math.hypot(pLastX - pStartX, pLastY - pStartY) < 14 && NightSeaGL) {
+            MusicEngine.cancelPendingEcho();
+            NightSeaGL.setCalmHold(uv.x, uv.y, 1.0);
+            trigger0921Reveal(3800, true);
+          }
+        }, 1200);
+      }
+    });
+
+    stageCanvas.addEventListener("pointermove", (e) => {
+      if (!pointerDown || e.pointerId !== activePid) return;
+      const now = performance.now();
+      const dtMs = Math.max(1, now - pLastTime);
+      const dx = e.clientX - pStartX;
+      const dy = e.clientY - pStartY;
+      const stepDist = Math.hypot(e.clientX - pLastX, e.clientY - pLastY);
+      pVx = (e.clientX - pLastX) / dtMs;
+
+      if (Math.hypot(dx, dy) >= 14) {
+        clearTimeout(holdTimer);
+        if (NightSeaGL) NightSeaGL.setCalmHold(0.5, 0.5, 0);
+      }
+
+      if (dragMode === "vinyl") {
+        const g = Stage.getVinylCenter();
+        const a = Math.atan2(e.clientY - g.cy, e.clientX - g.cx);
+        let delta = a - vinylPrevAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        Stage.spinVinyl(delta);
+        vinylPrevAngle = a;
+        pLastX = e.clientX; pLastY = e.clientY; pLastTime = now;
+        return;
+      }
+
+      if (currentAct === 5 && stepDist >= 5) {
+        const uv = toWaterUV(e.clientX, e.clientY);
+        if (NightSeaGL) {
+          NightSeaGL.pushImpulse(uv.x, uv.y, 0.026, -0.085);
+          if (stepDist >= 10) NightSeaGL.addTrailGlint(uv.x, uv.y);
+        }
+        const z = MusicEngine.playSkyZone(e.clientX / window.innerWidth, e.clientY / window.innerHeight, false);
+        if (z >= 0) {
+          Stage.spawnSeaSparks(e.clientX, Math.min(e.clientY, window.innerHeight * 0.62), 8);
+        }
+        pLastX = e.clientX; pLastY = e.clientY; pLastTime = now;
+        return;
+      }
+
+      // Acts 1..3: Natural horizontal swipe navigation while keeping gentle ripples on water!
+      if (currentAct >= 1 && currentAct <= 3) {
+        if (!dragMode && Math.hypot(dx, dy) > 14) {
+          dragMode = (Math.abs(dx) > Math.abs(dy) * 1.35) ? "swipe" : "water";
+        }
+        if (dragMode === "swipe") {
+          const width = window.innerWidth;
+          const canGoNext = currentAct < 4;
+          const canGoPrev = currentAct > 1;
+          let effDx = dx;
+          if ((dx < 0 && !canGoNext) || (dx > 0 && !canGoPrev)) effDx = dx * 0.22;
+
+          const curEl = actEls[currentAct];
+          curEl.classList.add("is-dragging");
+          curEl.style.transform = `translate3d(${effDx}px, 0, 0)`;
+          curEl.style.opacity = String(Math.max(0.2, 1 - Math.abs(effDx) / (width * 0.85)));
+
+          const neighborIdx = effDx < 0 ? currentAct + 1 : currentAct - 1;
+          if (neighborIdx >= 1 && neighborIdx <= 4) {
+            const p = Math.min(1, Math.abs(effDx) / width);
+            const nb = actEls[neighborIdx];
+            const dir = effDx < 0 ? 1 : -1;
+            nb.classList.add("is-visible", "is-dragging");
+            nb.style.transform = `translate3d(${dir * (1 - p) * 32}px, 0, 0)`;
+            nb.style.opacity = String(p * 0.92);
+          }
+        } else if (stepDist >= 6 && NightSeaGL) {
+          const uv = toWaterUV(e.clientX, e.clientY);
+          NightSeaGL.pushImpulse(uv.x, uv.y, 0.024, -0.07);
+        }
+      }
+
+      pLastX = e.clientX; pLastY = e.clientY; pLastTime = now;
+    });
+
+    function handlePointerUp(e) {
+      if (!pointerDown || (e.pointerId != null && e.pointerId !== activePid)) return;
+      const dx = e.clientX - pStartX;
+      const dy = e.clientY - pStartY;
+      const dist = Math.hypot(dx, dy);
+      const mode = dragMode;
+      const vx = pVx;
+      resetDragState();
+
+      if (currentAct === 0 && !listeningStarted && dist < 12) {
+        const g = Stage.getVinylCenter();
+        if (Math.hypot(e.clientX - g.cx, e.clientY - g.cy) <= g.R * 1.15) {
+          beginListening();
+        }
+        return;
+      }
+
+      if (currentAct >= 1 && currentAct <= 3 && mode === "swipe") {
+        const width = window.innerWidth;
+        const commitLeft = (dx < -width * 0.22) || (vx < -0.45 && dx < -16);
+        const commitRight = (dx > width * 0.22) || (vx > 0.45 && dx > 16);
+        if (commitLeft && currentAct < 4) { goToAct(currentAct + 1); return; }
+        if (commitRight && currentAct > 1) { goToAct(currentAct - 1); return; }
+        setActVisualPositions(currentAct, true);
+        return;
+      }
+
+      // Clean tap on Act 1 -> ripple + harmonic piano shimmer + reveal crisp underwater 09:21!
+      if (currentAct === 1 && dist < 14) {
+        document.getElementById("ocean-cue").classList.add("is-hidden");
+        MusicEngine.playOceanShimmer(e.clientX / window.innerWidth);
+        trigger0921Reveal(4800, false);
+        return;
+      }
+
+      // Clean tap on Acts 2..3 -> gentle shimmer on the HDR night sea
+      if ((currentAct === 2 || currentAct === 3) && dist < 14) {
+        MusicEngine.playOceanShimmer(e.clientX / window.innerWidth);
+        if (NightSeaGL) NightSeaGL.pulseEchoLight(e.clientX / window.innerWidth, 0.52, currentAct === 2);
+        return;
+      }
+
+      // Act 5 release -> trigger exact unquantized sea echo + restore title cleanly!
+      if (currentAct === 5) {
+        MusicEngine.scheduleSeaEcho();
+        clearTimeout(restoreFinaleDimTimer);
+        restoreFinaleDimTimer = setTimeout(() => {
+          if (!pointerDown) finaleTop.classList.remove("soft-dim");
+        }, 2800);
+      }
+    }
+
+    stageCanvas.addEventListener("pointerup", handlePointerUp);
+    stageCanvas.addEventListener("pointercancel", () => {
+      resetDragState();
+      if (currentAct >= 1 && currentAct <= 3) setActVisualPositions(currentAct, true);
+    });
+    stageCanvas.addEventListener("lostpointercapture", () => {
+      resetDragState();
+      if (currentAct >= 1 && currentAct <= 3) setActVisualPositions(currentAct, true);
+    });
+
+    // Hidden Maker-Only modal logic (strictly unavailable unless ?make=1)
+    const makerMask = document.getElementById("maker-mask");
+    document.getElementById("btn-maker").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("mk-to").value = RECIPIENT.headerText;
+      document.getElementById("mk-practice").value = RECIPIENT.practiceWord;
+      makerMask.classList.remove("is-hidden");
+    });
+    makerMask.addEventListener("click", (e) => {
+      if (e.target === makerMask) makerMask.classList.add("is-hidden");
+    });
+    document.getElementById("mk-apply").addEventListener("click", () => {
+      RECIPIENT.headerText = document.getElementById("mk-to").value.trim();
+      RECIPIENT.practiceWord = document.getElementById("mk-practice").value.trim() || "练习的时候";
+      applyRecipientText();
+      makerMask.classList.add("is-hidden");
+    });
+  </script>
+</body>
+</html>
